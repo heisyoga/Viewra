@@ -19,13 +19,13 @@
 
 Putar video dan musik dari YouTube, serta file di ponsel Anda, dalam satu aplikasi native yang ringan.
 
-**Ketersediaan** Android 10+ · Versi 0.2.0-alpha · Bahasa Indonesia, Inggris
+**Ketersediaan** Android 10+ · Versi 0.3.0-alpha · Bahasa Indonesia, Inggris
 
 ![Tiga layar Viewra: channel, beranda, dan pemutar](docs/images/hero.jpg)
 
 ## Ikhtisar
 
-Viewra menampilkan video YouTube tanpa login atau kunci API, lalu memutarnya dengan pemutar native. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Viewra tidak menambahkan iklan, ID iklan, atau analitik.
+Viewra menampilkan video YouTube tanpa login atau kunci API, lalu memutarnya dengan pemutar native. Beranda dan saran channel mengikuti yang sering Anda tonton dan cari. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Viewra tidak menambahkan iklan, ID iklan, atau analitik.
 
 > [!IMPORTANT]
 > Ini versi alfa. Viewra baru diuji di emulator Android 17, belum di ponsel nyata. Lihat [status fitur](docs/STATUS-FR.md) sebelum mengandalkannya.
@@ -34,9 +34,9 @@ Viewra menampilkan video YouTube tanpa login atau kunci API, lalu memutarnya den
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/images/home.webp" alt="Feed video YouTube" width="240"><br><b>Beranda</b><br><sub>Feed video YouTube</sub></td>
-<td align="center" width="33%"><img src="docs/images/player.webp" alt="Kualitas, kecepatan, dan komentar" width="240"><br><b>Pemutar</b><br><sub>Kualitas, kecepatan, dan komentar</sub></td>
-<td align="center" width="33%"><img src="docs/images/explore.webp" alt="Cari dan saring menurut topik" width="240"><br><b>Jelajah</b><br><sub>Cari dan saring menurut topik</sub></td>
+<td align="center" width="33%"><img src="docs/images/home.webp" alt="Video sesuai minat Anda" width="240"><br><b>Beranda</b><br><sub>Video sesuai minat Anda</sub></td>
+<td align="center" width="33%"><img src="docs/images/player.webp" alt="Status memuat dan saran video" width="240"><br><b>Pemutar</b><br><sub>Status memuat dan saran video</sub></td>
+<td align="center" width="33%"><img src="docs/images/explore.webp" alt="Bar cari di bawah, dekat jempol" width="240"><br><b>Cari</b><br><sub>Bar cari di bawah, dekat jempol</sub></td>
 </tr>
 <tr>
 <td align="center" width="33%"><img src="docs/images/channels.webp" alt="Temukan dan ikuti channel" width="240"><br><b>Channel</b><br><sub>Temukan dan ikuti channel</sub></td>
@@ -52,6 +52,8 @@ Viewra menampilkan video YouTube tanpa login atau kunci API, lalu memutarnya den
 1. Buka [Releases](https://github.com/heisyoga/Viewra/releases) dan unduh file `Viewra-v….apk`.
 2. Buka file itu di ponsel. Jika diminta, izinkan browser atau pengelola file memasang aplikasi.
 3. Buka Viewra. Tidak perlu membuat akun.
+
+Mulai versi 0.3.0-alpha, Viewra memeriksa versi baru di GitHub dan memasangnya dari dalam aplikasi. Dari 0.1.0 atau 0.2.0, pasang versi ini secara manual satu kali.
 
 Untuk memastikan unduhan utuh, unduh juga file `.sha256`, lalu jalankan di folder yang sama:
 
@@ -81,6 +83,8 @@ cd Viewra && ./gradlew :app:installDebug
 | Kualitas | Profil Hemat, Seimbang, dan Kualitas, dengan batas terpisah untuk data seluler |
 | Shorts | Video tegak pendek dalam satu geseran |
 | Lanjutkan menonton | Kembali ke posisi terakhir |
+| Tonton berikutnya | Saran video muncul menjelang akhir dan setelah video selesai |
+| Rekomendasi | Disusun di perangkat dari riwayat tontonan dan pencarian; bisa dimatikan |
 
 ### Menyimpan
 
@@ -100,13 +104,15 @@ cd Viewra && ./gradlew :app:installDebug
 
 - Semua koneksi memakai HTTPS.
 - Permintaan video dikirim langsung ke YouTube, jadi YouTube tetap melihat alamat IP Anda.
+- Rekomendasi dihitung di perangkat. Untuk mengisinya, Viewra mencari channel dan kata yang sering Anda pakai di YouTube. Matikan **Rekomendasi personal** untuk menghentikannya.
+- Viewra menghubungi GitHub untuk memeriksa versi baru. File pembaruan hanya dipasang jika checksum dan tanda tangannya cocok.
 - Viewra tidak meminta akses ke seluruh penyimpanan, lokasi, kontak, atau overlay layar.
 - Log crash mati secara bawaan. Jika dinyalakan, log tetap di perangkat.
 
 ### Batasan saat ini
 
 - Belum ada login akun. Untuk menulis komentar, Viewra membuka halaman resmi video.
-- Live chat hanya tersedia di halaman resmi.
+- Live chat belum tersedia di Viewra.
 - Video YouTube tidak bisa diunduh.
 - YouTube kadang menolak permintaan atau mengubah layanannya. Pemutaran bisa gagal sampai Viewra diperbarui.
 - Angka performa di ponsel nyata belum diukur.
@@ -129,6 +135,6 @@ cd Viewra && ./gradlew :app:installDebug
 
 Viewra berlisensi [GPL-3.0](LICENSE), sama seperti NewPipeExtractor yang dipakainya. Lisensi pustaka pihak ketiga tersedia di **Pengaturan > Lisensi open source**.
 
-Video dan thumbnail pada gambar berasal dari [Blender Studio dan Blender Foundation](https://video.blender.org) dan tetap milik pembuatnya. Viewra tidak berafiliasi dengan Blender, NewPipe, YouTube, atau Google.
+Video, thumbnail, dan logo channel pada gambar tampil dari YouTube dan tetap milik pembuatnya, termasuk [Blender](https://www.blender.org). Viewra tidak berafiliasi dengan mereka, NewPipe, YouTube, atau Google.
 
 <img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=90&section=footer">

@@ -5,10 +5,10 @@ Diperiksa 25 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 
 | FR | Status | Catatan |
 | --- | --- | --- |
-| 01 Home | Diuji | Feed, memuat, offline |
-| 02 Search | Diuji | Pembatalan permintaan lama dicakup unit test |
-| 03 Detail dan channel | Diuji | |
-| 04 Playback | Diuji | Beralih ke decoder software bila decoder perangkat gagal |
+| 01 Home | Diuji | Feed, memuat, offline; urutannya mengikuti riwayat tontonan dan pencarian |
+| 02 Search | Diuji | Bar cari di bawah, di atas keyboard; pembatalan permintaan lama dicakup unit test |
+| 03 Detail dan channel | Diuji | Banner memakai rasio banner YouTube |
+| 04 Playback | Sebagian diuji | Tampilan memuat dan saran akhir video diuji dengan klip lokal. Pada pemeriksaan 0.3.0-alpha, YouTube menolak semua video dan Shorts yang dicoba dari jaringan penguji, jadi pemutaran dari YouTube belum diulang pada versi ini. Beralih ke decoder software bila decoder perangkat gagal |
 | 05 Kualitas adaptif | Diuji | Aturan batas lewat unit test; perpindahan jaringan belum |
 | 06 Layar penuh, mini-player | Diuji | |
 | 07 Kecepatan, subtitle | Dibuat | |
@@ -25,7 +25,7 @@ Diperiksa 25 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 | 18 Antrean | Dibuat | |
 | 19 Offline berizin | **Tidak ada** | Video YouTube tidak bisa diunduh; berkas unduhan lama masih bisa diputar |
 | 20 Multi-provider | Dihapus | YouTube satu-satunya sumber, atas permintaan pemilik |
-| 21 Shorts, Live | Sebagian | Shorts diuji dengan YouTube; dua siaran live yang dicoba ditolak YouTube di pemutar Viewra, satu lalu diputar di pemutar resmi; live chat hanya di halaman resmi |
+| 21 Shorts, Live | Sebagian | Shorts diuji dengan YouTube; dua siaran live yang dicoba ditolak YouTube di pemutar Viewra, satu lalu diputar di pemutar resmi; live chat belum ada |
 | 22 Interaksi | Sebagian | Suka, ikuti, blokir disimpan lokal; laporan membuka halaman resmi |
 | 23 Kontrol lanjutan | Dibuat | |
 | 24 Kualitas lanjutan | Dibuat | 4K/HDR/60 fps butuh perangkat yang mendukung |
@@ -34,17 +34,19 @@ Diperiksa 25 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 | 27 Browser | Diuji | |
 | 28 Bantuan, privasi | Sebagian | Formulir masukan belum ada; perlu alamat tujuan |
 | 29 Diagnostik | Dibuat | Default mati, hanya di perangkat; isi log dicakup unit test |
-| 30 Rekomendasi personal | Sebagian | Channel yang diikuti/ditonton didahulukan di "Mungkin Anda suka", dihitung di perangkat, bisa dimatikan; urutannya dicakup unit test |
+| 30 Rekomendasi personal | Sebagian | Beranda, tab Channel, dan "Mungkin Anda suka" mengikuti riwayat; dihitung di perangkat dan bisa dimatikan; aturannya dicakup unit test |
+| Pembaruan aplikasi | Sebagian diuji | Cek GitHub, unduh, checksum, dan penolakan file yang salah tanda tangan diuji. Penyerahan ke pemasang Android diuji sampai permintaan izin; pemasangan akhirnya belum |
 
 Sengaja tidak dibuat (marketplace, iklan, game, hadiah, promosi): tidak ada layar, layanan, atau dependensinya.
 
 ## Angka performa
 
-Selain ukuran APK, angka di bawah berasal dari versi sebelum YouTube menjadi satu-satunya sumber. Angka emulator hanya petunjuk; targetnya diukur pada perangkat Helio P35 fisik.
+Selain ukuran APK dan waktu Beranda, angka di bawah berasal dari versi sebelum YouTube menjadi satu-satunya sumber. Angka emulator hanya petunjuk; targetnya diukur pada perangkat Helio P35 fisik.
 
 | Ukuran | Hasil emulator | Target |
 | --- | --- | --- |
 | APK teroptimasi | 6,4 MB | ≤ 20 MiB |
+| Beranda terisi, setelah aplikasi dibuka | 8–10 dtk di emulator yang sedang lambat, 0.3.0-alpha | belum ditetapkan |
 | Cold start, 12 kali | 0,7–1,7 dtk (tampilan pertama) | p90 ≤ 2,0 dtk |
 | Memori setelah menggulir | 62 MiB PSS | p95 ≤ 150 MiB |
 | Frame tersendat saat menggulir | 12% | ≤ 5%, **belum tercapai di emulator** |
@@ -53,4 +55,4 @@ Belum diukur: memori pemutaran 30 menit, frame terbuang, baterai, sesi 60 menit,
 
 ## Tes
 
-21 unit test dan 5 tes instrumentasi lolos. Lint: 0 error, 20 peringatan.
+38 unit test dan 10 tes instrumentasi lolos. Lint: 0 error, 20 peringatan.

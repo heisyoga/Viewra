@@ -3,6 +3,8 @@
     <FrameLayout android:id="@+id/video_box" android:layout_width="match_parent" android:layout_height="220dp" android:background="@color/black">
         <androidx.media3.ui.PlayerView android:id="@+id/player_view" android:layout_width="match_parent" android:layout_height="match_parent" app:surface_type="surface_view" app:use_controller="false" app:show_buffering="never" app:resize_mode="fit" app:shutter_background_color="@color/black" />
         <ImageView android:id="@+id/poster" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="fitCenter" />
+        <!-- First load: dimmed thumbnail, spinner and words. Rebuffering later shows the spinner alone. -->
+        <View android:id="@+id/loading_shade" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#99000000" android:visibility="gone" />
         <FrameLayout android:id="@+id/controls" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_player_scrim">
             <LinearLayout android:id="@+id/controls_top" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="top" android:paddingHorizontal="8dp" android:gravity="center_vertical">
                 <ImageButton android:id="@+id/collapse" style="@style/IconButton" android:contentDescription="@string/minimize" android:src="@drawable/ic_chevron_down" app:tint="@color/white" />
@@ -25,14 +27,26 @@
             </LinearLayout>
         </FrameLayout>
         <ProgressBar android:id="@+id/thin_progress" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="bottom" android:max="1000" android:importantForAccessibility="no" android:progressDrawable="@drawable/progress_accent" />
-        <ProgressBar android:id="@+id/buffering" android:layout_width="44dp" android:layout_height="44dp" android:layout_gravity="center" android:indeterminateTint="@color/white" />
+        <LinearLayout android:id="@+id/buffering" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical">
+            <ProgressBar android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/loading" android:indeterminateTint="@color/white" />
+            <TextView android:id="@+id/loading_text" style="@style/Text.Footnote" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" android:gravity="center" android:paddingHorizontal="32dp" android:text="@string/loading_video" android:textColor="@color/white" android:visibility="gone" />
+        </LinearLayout>
+        <!-- Suggestions over the last seconds. Empty space lets taps through to the player. -->
+        <LinearLayout android:id="@+id/end_box" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#B3000000" android:gravity="bottom" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingBottom="12dp" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <TextView android:id="@+id/end_title" style="@style/Text.Subhead.Strong" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:accessibilityHeading="true" android:ellipsize="end" android:maxLines="1" android:textColor="@color/white" />
+                <ImageButton android:id="@+id/end_replay" style="@style/IconButton" android:contentDescription="@string/replay" android:src="@drawable/ic_replay" app:tint="@color/white" />
+                <ImageButton android:id="@+id/end_close" style="@style/IconButton" android:contentDescription="@string/hide_suggestions" android:src="@drawable/ic_close" app:tint="@color/white" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/end_cards" android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false" android:orientation="horizontal" />
+        </LinearLayout>
         <TextView android:id="@+id/hint" style="@style/Text.Subhead.Strong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:background="@drawable/bg_badge_time" android:paddingHorizontal="16dp" android:paddingVertical="10dp" android:textColor="@color/white" android:visibility="gone" />
         <ImageButton android:id="@+id/unlock" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="end|center_vertical" android:layout_marginEnd="20dp" android:background="@drawable/bg_circle_scrim" android:contentDescription="@string/unlock_player" android:src="@drawable/ic_lock" android:visibility="gone" app:tint="@color/white" />
         <LinearLayout android:id="@+id/error_box" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#CC000000" android:gravity="center" android:orientation="vertical" android:paddingHorizontal="32dp" android:visibility="gone">
             <TextView android:id="@+id/error_text" style="@style/Text.Subhead" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textColor="@color/white" android:accessibilityLiveRegion="polite" />
             <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp">
                 <TextView android:id="@+id/error_retry" style="@style/PillButton" android:text="@string/retry" />
-                <TextView android:id="@+id/error_open" style="@style/PillButton" android:layout_marginStart="12dp" android:background="@drawable/bg_pill_outline" android:textColor="@color/white" android:text="@string/open_official" />
+                <TextView android:id="@+id/error_open" style="@style/PillButton" android:layout_marginStart="12dp" android:background="@drawable/bg_pill_outline" android:textColor="@color/white" android:text="@string/open_official_player" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

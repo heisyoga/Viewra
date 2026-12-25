@@ -40,6 +40,7 @@ import com.yvgroup.viewra.core.model.ProviderId
 import com.yvgroup.viewra.core.playback.PlayError
 import com.yvgroup.viewra.core.playback.PlayerState
 import com.yvgroup.viewra.core.provider.channelKey
+import com.yvgroup.viewra.databinding.ItemEndCardBinding
 import com.yvgroup.viewra.databinding.ItemPlayerHeaderBinding
 import com.yvgroup.viewra.databinding.ViewPlayerBinding
 import com.yvgroup.viewra.ui.common.ContentAdapter
@@ -78,6 +79,10 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
     private var hideJob: Job? = null
     private var hintJob: Job? = null
     private var shownKey: String? = null
+    private var slowJob: Job? = null
+    /** The item whose suggestions were closed; they stay closed until something else plays. */
+    private var endClosed: String? = null
+    private var endCards: List<String> = emptyList()
     private var barsTop = 0
     private var seeking = false
 
@@ -191,6 +196,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         // As in the design, video runs edge to edge under the status bar; only the controls avoid it.
         b.controlsTop.updatePadding(top = if (full) 8 else barsTop, left = 16 + side, right = 16 + side)
         b.controlsBottom.updatePadding(left = side, right = side, bottom = if (fullscreen) 24 else 0)
+        (16 * activity.resources.displayMetrics.density).toInt().let { b.endBox.updatePadding(left = it + side, right = it + side) }
         val width = activity.window.decorView.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels
         val screen = activity.window.decorView.height.takeIf { it > 0 } ?: activity.resources.displayMetrics.heightPixels
         val aspect = playback.state.value.videoAspect.coerceIn(0.5f, 16f / 9f)
@@ -207,6 +213,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         b.thinProgress.isVisible = !on
         b.unlock.isVisible = !on && locked
         applyLayout()
+        renderEnd()
     }
 
     // --- rendering -------------------------------------------------------------------------------
@@ -222,6 +229,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         }
         if (item.key != shownKey) {
             shownKey = item.key
+            endClosed = null
             b.fullTitle.text = item.title
             b.poster.art(item.thumbLarge ?: item.thumb)
             header.bind(item)
@@ -229,9 +237,18 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         }
         if (s.videoAspect != aspect) { aspect = s.videoAspect; applyLayout() }
         val noPicture = item.audioOnly || s.audioOnly
-        b.poster.isVisible = noPicture || (s.loading && playback.player.value?.currentPosition == 0L)
+        b.poster.isVisible = noPicture || !s.started
         if (noPicture && item.thumb == null) b.poster.setImageResource(R.drawable.ic_music)
+        val opening = s.loading && !s.started && s.error == null
         b.buffering.isVisible = s.loading && s.error == null
+        b.loadingShade.isVisible = opening
+        b.loadingText.isVisible = opening
+        b.controlsBottom.isInvisible = opening
+        if (!opening) { slowJob?.cancel(); slowJob = null }
+        else if (slowJob == null) {
+            b.loadingText.setText(R.string.loading_video)
+            slowJob = activity.lifecycleScope.launch { delay(8_000); b.loadingText.setText(R.string.loading_slow) }
+        }
         b.transport.isInvisible = s.loading || s.error != null
         b.play.setImageResource(if (s.playing) R.drawable.ic_pause else R.drawable.ic_play)
         b.play.contentDescription = activity.getString(if (s.playing) R.string.pause else R.string.play)
@@ -242,17 +259,68 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         if (s.error != null) {
             b.errorText.setText(s.error.message())
             b.errorRetry.setText(if (s.error == PlayError.LOCAL_GONE) R.string.choose_again else R.string.retry)
-            b.errorOpen.isVisible = item.provider != ProviderId.LOCAL
-            b.errorOpen.setText(if (item.provider == ProviderId.YOUTUBE) R.string.open_official_player else R.string.open_official)
+            b.errorOpen.isVisible = item.provider == ProviderId.YOUTUBE
         }
         if (!expanded) return
         b.root.keepScreenOn = s.playing || fullscreen
-        if (s.playing) scheduleHide() else if (s.error == null && !locked && !inPip) { hideJob?.cancel(); b.controls.isVisible = true }
+        if (s.playing) scheduleHide()
+        else if (s.ended && endClosed != item.key && endItems(s).isNotEmpty()) { if (!wasEnded) b.controls.isVisible = false }
+        else if (s.error == null && !locked && !inPip) { hideJob?.cancel(); b.controls.isVisible = true }
+        wasEnded = s.ended
+        renderEnd()
+    }
+
+    private var wasEnded = false
+
+    // --- suggestions at the end ------------------------------------------------------------------
+
+    private fun queued(s: PlayerState) = s.queue.getOrNull(s.index + 1)?.takeIf { s.repeat != Player.REPEAT_MODE_ONE }
+
+    /** What plays next by itself comes first, so the cards never promise something else. */
+    private fun endItems(s: PlayerState): List<ContentItem> {
+        val queue = s.queue.mapTo(HashSet()) { it.key }
+        val rest = related.currentList.filter { it.key !in queue && !it.live }
+        return (listOfNotNull(queued(s)) + rest).take(if (fullscreen && b.root.width > b.root.height) 4 else 2)
+    }
+
+    /** Shown over the last seconds and after the end, whenever the controls are not in the way. */
+    private fun renderEnd() {
+        val s = playback.state.value
+        val p = playback.player.value
+        val item = s.item
+        val duration = p?.duration?.takeIf { it != C.TIME_UNSET } ?: 0
+        val left = duration - (p?.currentPosition ?: 0)
+        val due = item != null && item.key != endClosed && s.error == null && s.started && !s.shorts && p?.isCurrentMediaItemLive == false &&
+            EndScreen.due(left, duration, s.ended) && expanded && !inPip && !locked && !seeking && !b.controls.isVisible
+        val items = if (due) endItems(s) else emptyList()
+        b.endBox.isVisible = items.isNotEmpty()
+        if (items.isEmpty()) return
+        b.endReplay.isVisible = s.ended
+        val automatic = !s.ended && s.sleepAt != PlayerState.SLEEP_AT_END && s.repeat != Player.REPEAT_MODE_ONE && (queued(s) != null || settings.autoplayNext)
+        b.endTitle.text = if (automatic) str(R.string.next_in, (left / 1000f / s.speed).toInt() + 1) else str(R.string.watch_next)
+        val keys = items.map { it.key }
+        if (keys == endCards && b.endCards.childCount == items.size) return
+        endCards = keys
+        b.endCards.removeAllViews()
+        items.forEachIndexed { n, i ->
+            val card = ItemEndCardBinding.inflate(activity.layoutInflater, b.endCards, false)
+            card.art.art(i.thumb)
+            card.art.badge = Format.duration(i.durationSec)
+            card.title.text = i.title
+            card.root.contentDescription = i.title
+            card.root.setOnClickListener {
+                val now = playback.state.value
+                if (n == 0 && queued(now)?.key == i.key) playback.next() else activity.play(i)
+            }
+            if (n == items.lastIndex) card.root.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginEnd = 0 }
+            b.endCards.addView(card.root)
+        }
     }
 
     private fun renderPosition() {
         val p = playback.player.value ?: return
         if (!expanded) return
+        renderEnd()
         val live = p.isCurrentMediaItemLive
         val d = if (p.duration == C.TIME_UNSET) 0 else p.duration
         b.position.text = if (live) activity.getString(R.string.live) else clock(p.currentPosition)
@@ -273,6 +341,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         if (inPip) return
         b.controls.isVisible = true
         b.thinProgress.isVisible = false
+        renderEnd()
         scheduleHide()
     }
 
@@ -282,7 +351,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
             // Screen readers need the controls to stay.
             if (activity.getSystemService<android.view.accessibility.AccessibilityManager>()?.isTouchExplorationEnabled == true) return@launch
             delay(3_000)
-            if (!seeking && playback.state.value.playing) { b.controls.isVisible = false; b.thinProgress.isVisible = !inPip }
+            if (!seeking && playback.state.value.playing) { b.controls.isVisible = false; b.thinProgress.isVisible = !inPip; renderEnd() }
         }
     }
 
@@ -313,6 +382,11 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         errorRetry.setOnClickListener {
             if (playback.state.value.error == PlayError.LOCAL_GONE) activity.pickFile(arrayOf("video/*", "audio/*")) else playback.retry()
         }
+        endReplay.setOnClickListener { playback.toggle() }
+        endClose.setOnClickListener {
+            endClosed = playback.state.value.item?.key
+            if (playback.state.value.ended) showControls() else renderEnd()
+        }
         errorOpen.setOnClickListener { playback.state.value.item?.let(activity.actions::openOfficial) }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
@@ -339,7 +413,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         val detector = GestureDetector(activity, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean { scroll = 0; return true }
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                if (locked || !b.controls.isVisible) showControls() else { b.controls.isVisible = false; b.thinProgress.isVisible = true }
+                if (locked || !b.controls.isVisible) showControls() else { b.controls.isVisible = false; b.thinProgress.isVisible = true; renderEnd() }
                 return true
             }
             override fun onDoubleTap(e: MotionEvent): Boolean {

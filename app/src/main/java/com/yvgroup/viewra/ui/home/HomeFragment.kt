@@ -49,7 +49,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private val c = app.container
     var filter = HomeFilter.ALL
         private set
-    val pager = Pager<FeedQuery, ContentItem>(viewModelScope, { it.key }, c.content::feed)
+    val pager = Pager<FeedQuery, ContentItem>(viewModelScope, { it.key }, c.content::home)
 
     init { pager.load(filter.query) }
 
@@ -71,7 +71,7 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
         b.refresh.setColorSchemeResources(R.color.accent)
         b.refresh.setProgressBackgroundColorSchemeResource(R.color.background_elevated)
         b.refresh.setOnRefreshListener { vm.pager.refresh() }
-        b.search.setOnClickListener { main.openSearch() }
+        b.add.setOnClickListener { main.showAdd() }
         b.settings.setOnClickListener { go(R.id.settings) }
         b.bell.setOnClickListener { go(R.id.collection, CollectionFragment.args(Collection.UPDATES)) }
 
@@ -88,7 +88,6 @@ class HomeFragment : ScreenFragment(R.layout.fragment_home) {
             val fresh = { f: Follow -> (newest[f.channelKey] ?: 0) > f.lastSeenAt }
             b.bellDot.isVisible = follows.any(fresh)
             stories.submitList(buildList {
-                add(Story("shorts", getString(R.string.shorts), null, R.drawable.ic_shorts) { go(R.id.shorts) })
                 follows.sortedByDescending { newest[it.channelKey] ?: 0 }.forEach { f ->
                     add(Story(f.channelKey, f.name, f.avatar, fresh = fresh(f)) { go(R.id.channel, ChannelFragment.args(f.provider, f.channelId, f.name)) })
                 }

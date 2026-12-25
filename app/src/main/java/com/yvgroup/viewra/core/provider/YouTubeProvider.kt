@@ -4,7 +4,11 @@ import com.yvgroup.viewra.core.model.*
 import com.yvgroup.viewra.core.model.Page
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
@@ -76,6 +80,7 @@ class YouTubeProvider(
     private sealed interface Source {
         data class Search(val text: String) : Source
         data class Kiosk(val id: String) : Source
+        data class Uploads(val channel: String) : Source
     }
 
     override suspend fun feed(query: FeedQuery, token: String?): Page<ContentItem> {
@@ -91,7 +96,9 @@ class YouTubeProvider(
             q.text.isNotBlank() -> listOf(Source.Search(q.text.trim()))
             q.liveOnly -> listOf(Source.Kiosk("live"))
             else -> when (q.topic) {
-                Topic.ALL -> listOf(Source.Search(if (id) "trending indonesia" else "trending this week"),
+                Topic.ALL -> if (q.searches.isNotEmpty() || q.channels.isNotEmpty())
+                    q.searches.map(Source::Search) + q.channels.map(Source::Uploads) + Source.Search(if (id) "trending indonesia" else "trending this week")
+                else listOf(Source.Search(if (id) "trending indonesia" else "trending this week"),
                     Source.Search(if (id) "lagu terbaru" else "new music videos"), Source.Kiosk("trending_gaming"))
                 Topic.MUSIC -> listOf(Source.Search(if (id) "musik populer" else "popular music"))
                 Topic.GAMING -> listOf(Source.Kiosk("trending_gaming"), Source.Search("gameplay"))
@@ -108,12 +115,10 @@ class YouTubeProvider(
     private suspend fun mixed(sources: List<Source>, token: String?): Page<ContentItem> = coroutineScope {
         val cursors = token?.split(',')
         var failure: AppError? = null
-        val pages = sources.mapIndexed { i, s ->
-            async {
-                if (cursors != null && cursors.getOrNull(i).isNullOrEmpty()) return@async Page<ContentItem>(emptyList(), null)
-                try { load(s, cursors?.get(i)) } catch (e: AppError) { failure = e; null }
-            }
-        }.awaitAll()
+        val pages = gather(sources.indices.toList(), GRACE, { !it?.items.isNullOrEmpty() }, late = Page(emptyList(), LATE)) { i ->
+            if (cursors != null && cursors.getOrNull(i).isNullOrEmpty()) return@gather Page<ContentItem>(emptyList(), null)
+            try { load(sources[i], cursors?.get(i)?.takeIf { it != LATE }) } catch (e: AppError) { failure = e; null }
+        }
         if (pages.all { it == null || it.items.isEmpty() }) failure?.let { throw it }
         Page(interleave(pages.map { it?.items.orEmpty() }).distinctBy { it.key },
             pages.joinToString(",") { it?.next.orEmpty() }.takeIf { t -> t.any { it != ',' } })
@@ -121,6 +126,7 @@ class YouTubeProvider(
 
     private suspend fun load(source: Source, token: String?): Page<ContentItem> = when (source) {
         is Source.Search -> search(source.text, YoutubeSearchQueryHandlerFactory.VIDEOS, token) { (it as? StreamInfoItem)?.let(::item) }
+        is Source.Uploads -> channelVideos(source.channel, Sort.NEWEST, token)
         is Source.Kiosk -> call {
             val e = yt.kioskList.getExtractorById(source.id, null)
             if (token != null) KioskInfo.getMoreItems(yt, e.url, decode(token)).let { p -> page(p.items, p.nextPage) { item(it) } }
@@ -304,6 +310,21 @@ class YouTubeProvider(
 
         internal fun plain(html: String) =
             Parser.unescapeEntities(html.replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n").replace(Regex("<[^>]*>"), ""), false)
+
+        /** How long the other sources may still take once one has something to show. */
+        private const val GRACE = 3_000L
+        /** Cursor of a source that was too slow: it starts over with the next page. */
+        private const val LATE = "-"
+
+        /** Runs [block] for all [items] at once. After the first [useful] answer the rest get [graceMs], then count as [late]. */
+        internal suspend fun <T, R> gather(items: List<T>, graceMs: Long, useful: (R) -> Boolean, late: R, block: suspend (T) -> R): List<R> = coroutineScope {
+            val first = CompletableDeferred<Unit>()
+            val jobs = items.map { i -> async { block(i).also { if (useful(it)) first.complete(Unit) } } }
+            val all = launch { jobs.joinAll(); first.complete(Unit) }
+            first.await()
+            withTimeoutOrNull(graceMs) { all.join() }
+            jobs.map { if (it.isCompleted) it.await() else { it.cancel(); late } }
+        }
 
         internal fun <T> interleave(lists: List<List<T>>): List<T> =
             (0 until (lists.maxOfOrNull { it.size } ?: 0)).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }

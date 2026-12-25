@@ -40,9 +40,8 @@ class ItemActions(private val activity: MainActivity) {
                 add(Option(str(R.string.add_to_playlist), R.drawable.ic_playlist_add) { saveTo(item) })
                 if (item.provider != ProviderId.LOCAL) {
                     add(Option(str(R.string.share), R.drawable.ic_share) { share(item) })
-                    add(Option(str(R.string.open_official), R.drawable.ic_open) { browse(item.url) })
                     if (item.creatorId.isNotEmpty()) {
-                        add(Option(str(R.string.open_channel), R.drawable.ic_channels) { activity.openChannel(item) })
+                        if (item.provider == ProviderId.YOUTUBE) add(Option(str(R.string.open_channel), R.drawable.ic_channels) { activity.openChannel(item) })
                         add(Option(activity.getString(R.string.hide_channel, item.creatorName), R.drawable.ic_block) { hide(item) })
                     }
                     // Reports go to the people who moderate the source, not to a form that leads nowhere.
@@ -143,14 +142,16 @@ class ItemActions(private val activity: MainActivity) {
         url = uri.toString(), audioOnly = type.startsWith("audio/"),
     )
 
-    /** The source's own player; the item's web page when it has none. */
+    /** YouTube's own player, for videos it will not hand to Viewra. */
     fun openOfficial(item: ContentItem) {
+        if (item.provider != ProviderId.YOUTUBE) return
         app.playback.close()
-        if (item.provider == ProviderId.YOUTUBE) OfficialPlayerActivity.start(activity, item) else browse(item.url)
+        OfficialPlayerActivity.start(activity, item)
     }
 
     fun openVideo(id: String) {
         val stub = ContentItem(ContentItem.keyOf(ProviderId.YOUTUBE, id), ProviderId.YOUTUBE, id, "", url = YouTubeProvider.watchUrl(id))
+        activity.message(R.string.opening_video)
         activity.lifecycleScope.launch {
             try {
                 activity.play(app.playback.detailsOf(stub, again = true).item)

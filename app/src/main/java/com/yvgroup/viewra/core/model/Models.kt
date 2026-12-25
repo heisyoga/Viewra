@@ -109,6 +109,9 @@ data class FeedQuery(
     val length: Length = Length.ANY,
     val liveOnly: Boolean = false,
     val shortsOnly: Boolean = false,
+    /** Personal starting points; the source also adds what is popular. */
+    val searches: List<String> = emptyList(),
+    val channels: List<String> = emptyList(),
 )
 
 enum class Capability { NATIVE_PLAYBACK, SHORTS, LIVE, COMMENTS, CHANNEL_PLAYLISTS, DOWNLOAD }

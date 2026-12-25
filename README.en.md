@@ -19,13 +19,13 @@
 
 Play video and music from YouTube, plus files on your phone, in one light native app.
 
-**Availability** Android 10+ · Version 0.2.0-alpha · Indonesian, English
+**Availability** Android 10+ · Version 0.3.0-alpha · Indonesian, English
 
 ![Three Viewra screens: a channel, Home, and the player](docs/images/hero.jpg)
 
 ## Overview
 
-Viewra shows YouTube videos with no sign-in or API key and plays them in a native player. Likes, follows, history, and playlists stay on your device. Viewra adds no ads, advertising IDs, or analytics.
+Viewra shows YouTube videos with no sign-in or API key and plays them in a native player. Home and channel suggestions follow what you often watch and search for. Likes, follows, history, and playlists stay on your device. Viewra adds no ads, advertising IDs, or analytics.
 
 > [!IMPORTANT]
 > This is an alpha. Viewra has been tested only on an Android 17 emulator, not on a physical phone. Check the [feature status](docs/STATUS-FR.md) (in Indonesian) before you rely on it.
@@ -36,9 +36,9 @@ The app follows your phone’s language. These screens show it in Indonesian.
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/images/home.webp" alt="A feed of YouTube videos" width="240"><br><b>Home</b><br><sub>A feed of YouTube videos</sub></td>
-<td align="center" width="33%"><img src="docs/images/player.webp" alt="Quality, speed, and comments" width="240"><br><b>Player</b><br><sub>Quality, speed, and comments</sub></td>
-<td align="center" width="33%"><img src="docs/images/explore.webp" alt="Search and filter by topic" width="240"><br><b>Explore</b><br><sub>Search and filter by topic</sub></td>
+<td align="center" width="33%"><img src="docs/images/home.webp" alt="Videos that match your interests" width="240"><br><b>Home</b><br><sub>Videos that match your interests</sub></td>
+<td align="center" width="33%"><img src="docs/images/player.webp" alt="Loading state and suggested videos" width="240"><br><b>Player</b><br><sub>Loading state and suggested videos</sub></td>
+<td align="center" width="33%"><img src="docs/images/explore.webp" alt="A search bar at the bottom, near your thumb" width="240"><br><b>Search</b><br><sub>A search bar at the bottom, near your thumb</sub></td>
 </tr>
 <tr>
 <td align="center" width="33%"><img src="docs/images/channels.webp" alt="Find and follow channels" width="240"><br><b>Channels</b><br><sub>Find and follow channels</sub></td>
@@ -54,6 +54,8 @@ The app follows your phone’s language. These screens show it in Indonesian.
 1. Open [Releases](https://github.com/heisyoga/Viewra/releases) and download the `Viewra-v….apk` file.
 2. Open the file on your phone. If asked, allow your browser or file manager to install apps.
 3. Open Viewra. You don’t need an account.
+
+From version 0.3.0-alpha, Viewra checks GitHub for new versions and installs them from inside the app. Coming from 0.1.0 or 0.2.0, install this version by hand once.
 
 To check that the download is intact, also download the `.sha256` file and run this in the same folder:
 
@@ -83,6 +85,8 @@ cd Viewra && ./gradlew :app:installDebug
 | Quality | Efficiency, Balanced, and Quality profiles, with a separate limit for mobile data |
 | Shorts | Short vertical videos, one swipe at a time |
 | Continue watching | Return to where you stopped |
+| Watch next | Suggestions appear near the end of a video and after it finishes |
+| Recommendations | Built on your device from watch and search history; you can turn them off |
 
 ### Keep
 
@@ -102,13 +106,15 @@ cd Viewra && ./gradlew :app:installDebug
 
 - Every connection uses HTTPS.
 - Video requests go straight to YouTube, so YouTube still sees your IP address.
+- Recommendations are worked out on your device. To fill them, Viewra looks up channels and words you often use on YouTube. Turn off personal recommendations in Settings to stop this.
+- Viewra contacts GitHub to check for new versions. An update is installed only if its checksum and signature match.
 - Viewra doesn’t ask for access to all your storage, location, contacts, or screen overlays.
 - Crash logs are off by default. If you turn them on, they stay on the device.
 
 ### Current limits
 
 - There is no account sign-in yet. To write a comment, Viewra opens the video’s official page.
-- Live chat is available only on the official page.
+- Live chat isn’t available in Viewra yet.
 - YouTube videos can’t be downloaded.
 - YouTube sometimes refuses requests or changes its service. Playback can fail until Viewra is updated.
 - Performance on physical phones hasn’t been measured.
@@ -131,6 +137,6 @@ cd Viewra && ./gradlew :app:installDebug
 
 Viewra is licensed under [GPL-3.0](LICENSE), the same license as NewPipeExtractor, which it uses. Third-party library licenses are in **Settings > Open-source licences**.
 
-The videos and thumbnails shown come from [Blender Studio and the Blender Foundation](https://video.blender.org) and belong to their creators. Viewra is not affiliated with Blender, NewPipe, YouTube, or Google.
+The videos, thumbnails, and channel logos shown come from YouTube and belong to their creators, including [Blender](https://www.blender.org). Viewra is not affiliated with them, NewPipe, YouTube, or Google.
 
 <img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=90&section=footer">

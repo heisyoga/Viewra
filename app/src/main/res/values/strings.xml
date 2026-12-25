@@ -38,7 +38,7 @@
     <string name="collections">Collections</string>
     <string name="comments">Comments</string>
     <string name="continue_watching">Continue watching</string>
-    <string name="copyright_text">Viewra does not host videos. To report content, open it, choose “Open official page” and use the report form of the service that hosts it.</string>
+    <string name="copyright_text">Viewra does not host videos. To report content, open the menu of the video, choose “Report” and use the report form of the service that hosts it.</string>
     <string name="crash_report">Crash report</string>
     <string name="dark">Dark</string>
     <string name="date">Date</string>
@@ -69,7 +69,6 @@
     <string name="error_unavailable">This content is no longer available.</string>
     <string name="error_unsupported">This format can’t be played on this device.</string>
     <string name="exit_fullscreen">Exit full screen</string>
-    <string name="explore">Explore</string>
     <string name="feed_preview">Previews in feed</string>
     <string name="feed_preview_detail">Plays muted when you stop scrolling. Uses more data and battery.</string>
     <string name="filter">Filter</string>
@@ -158,7 +157,6 @@
     <string name="open_link">Open link</string>
     <string name="open_official_player">Use YouTube’s player</string>
     <string name="error_blocked">YouTube is not letting Viewra play this right now. Try again later, or use YouTube’s own player.</string>
-    <string name="open_official">Open official page</string>
     <string name="open_video_file">Open video file</string>
     <string name="open_youtube">Open in YouTube</string>
     <string name="pause">Pause</string>
@@ -180,7 +178,7 @@
     <string name="previous">Previous</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_policy">Privacy</string>
-    <string name="privacy_text">History, playlists, likes and settings are stored only on this device and are excluded from backups. Viewra has no ads, trackers or analytics. Browsing contacts YouTube directly, without an account. YouTube sees your IP address like any website does.</string>
+    <string name="privacy_text">History, playlists, likes and settings are stored only on this device and are excluded from backups. Viewra has no ads, trackers or analytics. Browsing contacts YouTube directly, without an account. YouTube sees your IP address like any website does. With personal recommendations on, Home and Channels also ask YouTube for some of your past searches and the channels you watch most. You can turn this off. When it opens, Viewra asks GitHub whether there is a new version; GitHub sees your IP address too.</string>
     <string name="profile">Profile</string>
     <string name="quality">Quality</string>
     <string name="quality_auto_detail">Follows your profile and connection</string>
@@ -211,7 +209,7 @@
     <string name="save">Save</string>
     <string name="save_history">Save watch history</string>
     <string name="recommendations">Personal recommendations</string>
-    <string name="recommendations_detail">Channels you follow or watch come first in “You may like”. Worked out on this device.</string>
+    <string name="recommendations_detail">Home and Channels adapt to what you watch, replay, search and follow. Worked out on this device.</string>
     <string name="save_searches">Save search history</string>
     <string name="saved_to">Saved to %1$s</string>
     <string name="search">Search</string>
@@ -274,4 +272,25 @@
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
     </plurals>
+    <string name="loading">Loading</string>
+    <string name="loading_video">Loading video…</string>
+    <string name="loading_slow">Still loading. The connection or YouTube is slow.</string>
+    <string name="replay">Replay</string>
+    <string name="hide_suggestions">Hide suggestions</string>
+    <string name="watch_next">Watch next</string>
+    <string name="next_in">Next in %1$d s</string>
+    <string name="check_update">Check for updates</string>
+    <string name="checking_update">Checking for updates…</string>
+    <string name="up_to_date">Viewra %1$s is the latest version</string>
+    <string name="update_required">Update Viewra</string>
+    <string name="update_versions">A new version is needed to keep using Viewra. %1$s → %2$s, %3$s</string>
+    <string name="update_now">Update</string>
+    <string name="update_continue">Not now</string>
+    <string name="update_downloading">Downloading %1$d%%</string>
+    <string name="update_confirm">Confirm the update in the Android dialog. If asked, allow Viewra to install apps.</string>
+    <string name="update_service">GitHub isn’t responding. Try again later.</string>
+    <string name="update_damaged">The download is damaged. Try again.</string>
+    <string name="update_untrusted">The update isn’t signed by the maker of this copy of Viewra, so it was not installed.</string>
+    <string name="update_install_failed">Android could not install the update. Check your free space and try again.</string>
+    <string name="opening_video">Opening video…</string>
 </resources>

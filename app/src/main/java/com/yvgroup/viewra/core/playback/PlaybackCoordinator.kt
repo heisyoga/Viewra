@@ -55,7 +55,9 @@ data class PlayerState(
     val loading: Boolean = false,
     val playing: Boolean = false,
     val error: PlayError? = null,
-    val officialUrl: String? = null,
+    /** The current item has shown its first picture or sound; until then the screen shows that it is loading. */
+    val started: Boolean = false,
+    val ended: Boolean = false,
     val queue: List<ContentItem> = emptyList(),
     val index: Int = 0,
     val repeat: Int = Player.REPEAT_MODE_OFF,
@@ -449,10 +451,7 @@ class PlaybackCoordinator(
                     })
                 }
                 is PlaybackDescriptor.OfficialLink -> {
-                    if (_state.value.item?.key == item.key) {
-                        _state.update { it.copy(officialUrl = p.url) }
-                        fail(PlayError.UNSUPPORTED)
-                    }
+                    if (_state.value.item?.key == item.key) fail(PlayError.UNSUPPORTED)
                     return null
                 }
                 else -> {
@@ -508,6 +507,8 @@ class PlaybackCoordinator(
                     item = current ?: it.item,
                     loading = it.error == null && (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE && player.playerError == null),
                     playing = player.isPlaying,
+                    started = player.isPlaying || it.started && (current == null || current.key == it.item?.key),
+                    ended = player.playbackState == Player.STATE_ENDED,
                     queue = if (queue.isEmpty()) it.queue else behind + queue + ahead,
                     index = behind.size + player.currentMediaItemIndex,
                     repeat = player.repeatMode,

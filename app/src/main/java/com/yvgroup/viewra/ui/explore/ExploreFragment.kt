@@ -7,9 +7,11 @@ import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.AndroidViewModel
@@ -108,7 +110,8 @@ class ExploreFragment : ScreenFragment(R.layout.fragment_explore) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val b = FragmentExploreBinding.bind(view)
-        insets(b.header, b.list, b.suggestions)
+        insets(b.header)
+        seatSearchBar(b.searchBar)
         val results = ContentAdapter(false, { vm.submitIfSearching(); main.play(it) }, { main.actions.menu(it) })
         val status = StatusAdapter()
         b.list.stack(results, status)
@@ -132,10 +135,11 @@ class ExploreFragment : ScreenFragment(R.layout.fragment_explore) {
         b.filter.setOnClickListener { showFilter() }
 
         val history = RowAdapter({ vm.forget(it.id, b.search.text.toString()); true }) { b.search.setText(it.id); b.search.setSelection(it.id.length); submit(b) }
-        b.suggestions.layoutManager = LinearLayoutManager(requireContext())
+        b.suggestions.layoutManager = LinearLayoutManager(requireContext()).apply { stackFromEnd = true }
         b.suggestions.adapter = history
         vm.suggestions.collectHere { list ->
-            history.submitList(list.map { Row.Item(it, it, icon = R.drawable.ic_history, chevron = false) })
+            // The newest search ends up next to the field, where the thumb already is.
+            history.submitList(list.reversed().map { Row.Item(it, it, icon = R.drawable.ic_history, chevron = false) }) { b.suggestions.scrollToPosition(history.itemCount - 1) }
             showSuggestions(b)
         }
         if (b.search.text.isEmpty()) b.search.setText(vm.query.value.text)
@@ -175,6 +179,34 @@ class ExploreFragment : ScreenFragment(R.layout.fragment_explore) {
             b.search.requestFocus()
             b.search.post { ViewCompat.getWindowInsetsController(b.search)?.show(WindowInsetsCompat.Type.ime()) }
         }
+    }
+
+    /** Above the keyboard while typing, above the tabs otherwise, and it travels with the keyboard in between. */
+    private fun seatSearchBar(bar: View) {
+        val gap = (12 * resources.displayMetrics.density).toInt()
+        var keyboard = 0
+        fun seat() = bar.updatePadding(bottom = gap + if (keyboard > 0) keyboard else main.bottomInset.value)
+        ViewCompat.setOnApplyWindowInsetsListener(bar) { _, i ->
+            keyboard = i.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            seat()
+            i
+        }
+        main.bottomInset.collectHere { seat() }
+        ViewCompat.setWindowInsetsAnimationCallback(bar, object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+            private var before = 0
+            private var offset = 0f
+            override fun onPrepare(animation: WindowInsetsAnimationCompat) { before = bar.paddingBottom }
+            override fun onStart(animation: WindowInsetsAnimationCompat, bounds: WindowInsetsAnimationCompat.BoundsCompat): WindowInsetsAnimationCompat.BoundsCompat {
+                offset = (bar.paddingBottom - before).toFloat()
+                bar.translationY = offset
+                return bounds
+            }
+            override fun onProgress(insets: WindowInsetsCompat, running: MutableList<WindowInsetsAnimationCompat>): WindowInsetsCompat {
+                running.firstOrNull { it.typeMask and WindowInsetsCompat.Type.ime() != 0 }?.let { bar.translationY = offset * (1 - it.interpolatedFraction) }
+                return insets
+            }
+            override fun onEnd(animation: WindowInsetsAnimationCompat) { bar.translationY = 0f }
+        })
     }
 
     private fun ExploreViewModel.submitIfSearching() { if (query.value.text.isNotEmpty()) submit(query.value.text) }

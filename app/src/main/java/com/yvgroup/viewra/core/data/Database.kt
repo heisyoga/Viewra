@@ -1,6 +1,8 @@
 package com.yvgroup.viewra.core.data
 
 import android.content.Context
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Embedded
@@ -49,10 +51,11 @@ data class History(
     val lastPlayedAt: Long,
     val positionMs: Long,
     val durationMs: Long,
+    @ColumnInfo(defaultValue = "1") val plays: Int = 1,
 )
 
 @Entity(tableName = "search_history")
-data class SearchEntry(@PrimaryKey val query: String, val lastUsedAt: Long)
+data class SearchEntry(@PrimaryKey val query: String, val lastUsedAt: Long, @ColumnInfo(defaultValue = "1") val uses: Int = 1)
 
 @Entity(tableName = "follow")
 data class Follow(
@@ -89,7 +92,7 @@ data class Offline(
 @Entity(tableName = "blocked")
 data class Blocked(@PrimaryKey val channelKey: String, val name: String, val at: Long)
 
-data class HistoryItem(@Embedded val item: ContentItem, val positionMs: Long, val durationMs: Long, val lastPlayedAt: Long)
+data class HistoryItem(@Embedded val item: ContentItem, val positionMs: Long, val durationMs: Long, val lastPlayedAt: Long, val plays: Int)
 data class OfflineItem(@Embedded val item: ContentItem, val downloadId: Long, val fileName: String, val height: Int)
 data class PlaylistSummary(@Embedded val playlist: Playlist, val count: Int, val cover: String?)
 
@@ -101,7 +104,7 @@ interface LibraryDao {
     // History
     @Upsert suspend fun upsert(history: History)
     @Query("SELECT * FROM history WHERE contentKey = :key") suspend fun history(key: String): History?
-    @Query("SELECT c.*, h.positionMs, h.durationMs, h.lastPlayedAt FROM history h JOIN content c ON c.`key` = h.contentKey ORDER BY h.lastPlayedAt DESC LIMIT :limit")
+    @Query("SELECT c.*, h.positionMs, h.durationMs, h.lastPlayedAt, h.plays FROM history h JOIN content c ON c.`key` = h.contentKey ORDER BY h.lastPlayedAt DESC LIMIT :limit")
     fun history(limit: Int): Flow<List<HistoryItem>>
     @Query("DELETE FROM history WHERE contentKey = :key") suspend fun deleteHistory(key: String)
     @Query("DELETE FROM history") suspend fun clearHistory()
@@ -112,6 +115,8 @@ interface LibraryDao {
     @Upsert suspend fun upsert(entry: SearchEntry)
     @Query("SELECT `query` FROM search_history WHERE `query` LIKE :prefix || '%' ESCAPE '\\' ORDER BY lastUsedAt DESC LIMIT 12")
     suspend fun searches(prefix: String): List<String>
+    @Query("SELECT * FROM search_history WHERE `query` = :query") suspend fun search(query: String): SearchEntry?
+    @Query("SELECT * FROM search_history ORDER BY lastUsedAt DESC") suspend fun allSearches(): List<SearchEntry>
     @Query("DELETE FROM search_history WHERE `query` = :query") suspend fun deleteSearch(query: String)
     @Query("DELETE FROM search_history") suspend fun clearSearches()
     @Query("DELETE FROM search_history WHERE `query` NOT IN (SELECT `query` FROM search_history ORDER BY lastUsedAt DESC LIMIT :max)")
@@ -185,7 +190,9 @@ interface LibraryDao {
 @Database(
     entities = [ContentItem::class, Playlist::class, PlaylistItem::class, History::class, SearchEntry::class,
         Follow::class, Reaction::class, Offline::class, Blocked::class],
-    version = 1,
+    version = 2,
+    // 2: how often something was played or searched.
+    autoMigrations = [AutoMigration(1, 2)],
 )
 abstract class ViewraDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

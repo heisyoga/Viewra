@@ -2,14 +2,14 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/black">
     <androidx.viewpager2.widget.ViewPager2 android:id="@+id/pager" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" />
     <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp">
-        <ImageButton android:id="@+id/back" style="@style/IconButton" android:contentDescription="@string/back" android:src="@drawable/ic_back" app:tint="@color/white" />
+        <Space android:layout_width="@dimen/touch" android:layout_height="@dimen/touch" />
         <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_segment" android:padding="2dp">
             <TextView android:id="@+id/following" style="@style/Text.Subhead.Strong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="44dp" android:gravity="center" android:paddingHorizontal="16dp" android:background="@drawable/bg_segment_item" android:text="@string/following" android:textColor="@color/white" />
             <TextView android:id="@+id/for_you" style="@style/Text.Subhead.Strong" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="44dp" android:gravity="center" android:paddingHorizontal="16dp" android:background="@drawable/bg_segment_item" android:text="@string/for_you" android:textColor="@color/white" />
         </LinearLayout>
         <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-        <ImageButton android:id="@+id/search" style="@style/IconButton" android:contentDescription="@string/search" android:src="@drawable/ic_search" app:tint="@color/white" />
+        <ImageButton android:id="@+id/add" style="@style/IconButton" android:contentDescription="@string/add" android:src="@drawable/ic_plus" app:tint="@color/white" />
     </LinearLayout>
     <LinearLayout android:id="@+id/status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical" android:padding="32dp" android:visibility="gone">
         <TextView android:id="@+id/status_text" style="@style/Text.Subhead" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textColor="@color/white" />

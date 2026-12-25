@@ -3,7 +3,7 @@
     <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="64dp" android:paddingStart="@dimen/margin" android:paddingEnd="12dp">
         <ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_logo" android:importantForAccessibility="no" />
         <TextView style="@style/Text.Title2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="@string/app_name" android:textSize="21sp" android:letterSpacing="-0.02" android:accessibilityHeading="true" />
-        <ImageButton android:id="@+id/search" style="@style/IconButton" android:contentDescription="@string/search" android:src="@drawable/ic_search" />
+        <ImageButton android:id="@+id/add" style="@style/IconButton" android:contentDescription="@string/add" android:src="@drawable/ic_plus" />
         <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
             <ImageButton android:id="@+id/bell" style="@style/IconButton" android:contentDescription="@string/updates" android:src="@drawable/ic_bell" />
             <View android:id="@+id/bell_dot" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|end" android:layout_margin="12dp" android:background="@drawable/bg_dot_new" android:visibility="gone" />

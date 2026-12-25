@@ -70,8 +70,7 @@ class ShortsFragment : ScreenFragment(R.layout.fragment_shorts) {
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         }
-        b.back.setOnClickListener { back() }
-        b.search.setOnClickListener { main.openSearch() }
+        b.add.setOnClickListener { main.showAdd() }
         b.following.setOnClickListener { vm.select(true); tabs(b) }
         b.forYou.setOnClickListener { vm.select(false); tabs(b) }
         b.statusRetry.setOnClickListener { vm.pager.retry() }
@@ -100,9 +99,12 @@ class ShortsFragment : ScreenFragment(R.layout.fragment_shorts) {
             val h = holder(b, vm.position) ?: return@collectHere
             ItemShortBinding.bind(h.itemView).run {
                 val mine = s.item?.key == pages.currentList.getOrNull(vm.position)?.key
-                val started = mine && !s.loading && s.error == null && (app.playback.player.value?.currentPosition ?: 0) > 0
+                val started = mine && s.started && s.error == null
                 poster.isVisible = !started
-                paused.isVisible = mine && !s.playing && !s.loading
+                paused.isVisible = mine && !s.playing && !s.loading && s.error == null
+                loading.isVisible = mine && s.loading
+                failed.isVisible = mine && s.error != null
+                if (s.error != null) failedText.setText(s.error.message())
             }
         }
         main.bottomInset.collectHere { pages.bottom = it }
@@ -138,6 +140,8 @@ class ShortsFragment : ScreenFragment(R.layout.fragment_shorts) {
             fun item() = currentList.getOrNull(h.bindingAdapterPosition)
             ItemShortBinding.bind(h.itemView).run {
                 root.setOnClickListener { app.playback.toggle() }
+                failedRetry.setOnClickListener { app.playback.retry() }
+                failedOpen.setOnClickListener { item()?.let(main.actions::openOfficial) }
                 avatar.setOnClickListener { item()?.let(main::openChannel) }
                 share.setOnClickListener { item()?.let(main.actions::share) }
                 comment.setOnClickListener { item()?.let { i -> CommentsSheet.show(main, i) } }
@@ -163,6 +167,8 @@ class ShortsFragment : ScreenFragment(R.layout.fragment_shorts) {
             poster.isVisible = true
             poster.art(i.thumbLarge ?: i.thumb)
             paused.isVisible = false
+            loading.isVisible = false
+            failed.isVisible = false
             overlay.pad()
             jobs.remove(holder)?.cancel()
             jobs[holder] = viewLifecycleOwner.lifecycleScope.launch { library.reaction(i.key).collect { like.isSelected = it?.liked == true } }

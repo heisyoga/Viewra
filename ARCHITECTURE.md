@@ -21,7 +21,7 @@ Viewra adalah satu modul Gradle dengan tiga lapisan. Layar hanya berbicara denga
 ```mermaid
 flowchart TB
     subgraph UI["Antarmuka · ui"]
-        Home["Beranda, Jelajah, Channel, Koleksi"]
+        Home["Beranda, Cari, Channel, Koleksi"]
         Player["PlayerSheet, Shorts"]
         Official["OfficialPlayerActivity"]
     end
@@ -30,12 +30,14 @@ flowchart TB
         Library["LibraryRepository"]
         Coord["PlaybackCoordinator"]
         Settings["SettingsRepository"]
+        Update["Updater"]
     end
     subgraph Edge["Sumber dan sistem"]
         YT["YouTubeProvider · NewPipeExtractor"]
         Service["PlaybackService · ExoPlayer"]
         DB[("Room")]
         Store[("DataStore")]
+        GH["GitHub Releases"]
     end
     Home --> Content
     Home --> Library
@@ -48,6 +50,7 @@ flowchart TB
     Coord --> Service
     Library --> DB
     Settings --> Store
+    Update --> GH
 ```
 
 | Paket | Tanggung jawab |
@@ -55,6 +58,7 @@ flowchart TB
 | `core/provider` | Antarmuka `ContentProvider` dan penerapannya untuk YouTube |
 | `core/playback` | Satu sesi pemutar, aturan kualitas, dan berkas unduhan lama |
 | `core/data` | Room, DataStore, dan log crash lokal |
+| `core/update` | Memeriksa, mengunduh, dan memasang versi baru |
 | `core/net` | Validasi tautan |
 | `ui` | Fragment, ViewModel, dan komponen tampilan |
 
@@ -89,7 +93,7 @@ sequenceDiagram
 | Nilai | Hasil |
 | --- | --- |
 | `Native` | Diputar oleh ExoPlayer melalui HLS atau MP4 |
-| `OfficialLink` | Menawarkan pemutar resmi YouTube, atau halaman resmi untuk item lama |
+| `OfficialLink` | Menawarkan pemutar resmi YouTube, saat pemutaran di Viewra ditolak |
 | `Unavailable` | Menampilkan alasan: privat, sedang diproses, atau dihapus |
 
 ### Memilih kualitas
@@ -106,11 +110,31 @@ sequenceDiagram
 
 Semua daftar memakai `Pager`. Permintaan baru membatalkan yang lama, sehingga hasil lama tidak menimpa hasil baru. Galat mempertahankan isi yang sudah dimuat.
 
-Beranda dan Jelajah menggabungkan beberapa pencarian dan daftar YouTube. Antrean mengambil detail video hanya saat akan diputar, agar permintaan ke YouTube tetap sedikit.
+Beranda dan Cari menggabungkan beberapa pencarian dan daftar YouTube. Antrean mengambil detail video hanya saat akan diputar, agar permintaan ke YouTube tetap sedikit.
+
+### Menyusun rekomendasi
+
+`Taste` membaca riwayat tontonan, jumlah pemutaran, pencarian, suka, dan channel yang diikuti. Bobot setiap kejadian berkurang separuh tiap 21 hari.
+
+1. Channel dan kata dengan bobot tertinggi menjadi permintaan ke YouTube.
+2. Hasilnya diurutkan di perangkat. Channel yang sama tidak menumpuk, dan satu dari lima tempat diberikan kepada channel yang belum dikenal.
+3. Tab Channel memakai bobot yang sama.
+
+Aturan ini murni Kotlin dan dicakup unit test. Jika **Rekomendasi personal** mati, Viewra tidak memakai riwayat.
+
+### Memperbarui aplikasi
+
+`Updater` memeriksa daftar rilis di GitHub paling sering setiap 6 jam, atau saat diminta dari Pengaturan. Dialognya wajib. Pilihan untuk melewatinya hanya muncul setelah pembaruan gagal, agar pengguna tidak terkunci.
+
+| Pemeriksaan | Jika tidak cocok |
+| --- | --- |
+| SHA-256 dari GitHub | File dihapus |
+| Nama paket, kunci tanda tangan, dan `versionCode` lebih tinggi | File dihapus |
+| Persetujuan pengguna di dialog Android | Pembaruan ditawarkan lagi |
 
 ### Menyimpan data
 
-Room menyimpan metadata, riwayat, playlist, ikuti, suka, blokir, dan unduhan lama.
+Room menyimpan metadata, riwayat, pencarian, playlist, ikuti, suka, blokir, dan unduhan lama.
 
 ```mermaid
 erDiagram
@@ -141,7 +165,7 @@ flowchart LR
 Untuk merilis versi baru:
 
 1. Naikkan `versionCode` dan `versionName` di `app/build.gradle.kts`, lalu commit ke `main`.
-2. Push tag yang sama dengan `versionName`, misalnya `v0.2.0`. Tag berisi tanda hubung, seperti `v0.2.0-beta`, menjadi pra-rilis.
+2. Push tag yang sama dengan `versionName`, misalnya `v0.3.0`. Tag berisi tanda hubung, seperti `v0.3.0-beta`, menjadi pra-rilis.
 
 Kunci tanda tangan hanya ada di GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWRA_KEYSTORE_PASSWORD`) dan di komputer pemilik. Tes instrumentasi memerlukan emulator dan dijalankan secara lokal:
 
@@ -155,6 +179,7 @@ Kunci tanda tangan hanya ada di GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWR
 | --- | --- |
 | YouTube lewat NewPipeExtractor | Tidak perlu login atau kunci API. Ini bukan jalur resmi YouTube dan bisa rusak saat YouTube berubah |
 | Pemeriksaan bot tidak diakali | Saat YouTube menolak, Viewra menawarkan pemutar resmi |
+| Pembaruan lewat GitHub Releases | Viewra tidak ada di Play Store |
 | Suka dan ikuti disimpan lokal | Tidak perlu login akun |
 | XML View, bukan Compose | Ditujukan untuk ponsel kelas bawah |
 | Satu modul | Cukup untuk ukuran kode saat ini |

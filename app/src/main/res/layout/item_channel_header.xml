@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-        <ImageView android:id="@+id/banner" android:layout_width="match_parent" android:layout_height="196dp" android:background="@color/background_tertiary" android:importantForAccessibility="no" android:scaleType="centerCrop" />
-        <View android:id="@+id/banner_shade" android:layout_width="match_parent" android:layout_height="96dp" android:background="@drawable/bg_gradient_top" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="168dp" android:gravity="center_vertical" android:paddingHorizontal="@dimen/margin">
-            <ImageButton android:id="@+id/bell" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_circle_solid" android:contentDescription="@string/notify_channel" android:src="@drawable/sel_bell" app:tint="@color/label" />
-            <TextView android:id="@+id/follow" style="@style/PillButton" android:layout_marginStart="12dp" />
+    <!-- YouTube shows only the middle strip of a banner, 2560 by 423. -->
+    <com.yvgroup.viewra.ui.common.ArtView android:id="@+id/banner" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginTop="4dp" android:importantForAccessibility="no" app:artAspect="6.05" app:artRadius="12dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center_vertical" android:paddingHorizontal="16dp">
+        <ImageView android:id="@+id/avatar" android:layout_width="76dp" android:layout_height="76dp" android:background="@drawable/bg_avatar" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/name" style="@style/Text.Title2" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:ellipsize="end" android:maxLines="2" />
+            <TextView android:id="@+id/meta" style="@style/Text.Footnote" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
         </LinearLayout>
-        <ImageView android:id="@+id/avatar" android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="end" android:layout_marginTop="148dp" android:layout_marginEnd="@dimen/margin" android:background="@drawable/bg_avatar" android:importantForAccessibility="no" />
-    </FrameLayout>
-    <TextView android:id="@+id/name" style="@style/Text.Title2" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/margin" android:paddingTop="8dp" android:accessibilityHeading="true" />
-    <TextView android:id="@+id/meta" style="@style/Text.Footnote" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="@dimen/margin" android:paddingVertical="4dp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="12dp" android:gravity="center_vertical" android:paddingHorizontal="16dp">
+        <TextView android:id="@+id/follow" style="@style/PillButton" android:layout_width="0dp" android:layout_weight="1" />
+        <ImageButton android:id="@+id/bell" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="12dp" android:background="@drawable/bg_circle_fill" android:contentDescription="@string/notify_channel" android:src="@drawable/sel_bell" app:tint="@color/label" />
+    </LinearLayout>
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:clipToPadding="false" android:paddingHorizontal="8dp" android:scrollbars="none">
         <LinearLayout android:id="@+id/tabs" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
     </HorizontalScrollView>

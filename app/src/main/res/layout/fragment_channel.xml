@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent">
-    <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
     <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp">
-        <ImageButton android:id="@+id/back" style="@style/IconButton" android:background="@drawable/bg_circle_scrim" android:contentDescription="@string/back" android:src="@drawable/ic_back" app:tint="@color/white" />
-        <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-        <ImageButton android:id="@+id/more" style="@style/IconButton" android:background="@drawable/bg_circle_scrim" android:contentDescription="@string/more_options" android:src="@drawable/ic_more" app:tint="@color/white" />
+        <ImageButton android:id="@+id/back" style="@style/IconButton" android:contentDescription="@string/back" android:src="@drawable/ic_back" />
+        <TextView android:id="@+id/title" style="@style/Text.Headline" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:gravity="center" android:maxLines="1" android:paddingHorizontal="8dp" />
+        <ImageButton android:id="@+id/more" style="@style/IconButton" android:contentDescription="@string/more_options" android:src="@drawable/ic_more" />
     </LinearLayout>
-</FrameLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" />
+</LinearLayout>

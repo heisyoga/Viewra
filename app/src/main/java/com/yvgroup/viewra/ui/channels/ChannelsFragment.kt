@@ -42,7 +42,16 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         if (q.isBlank()) Page(c.content.suggestedChannels(), null) else c.content.source.searchChannels(q, token)
     }
 
-    init { pager.load(text) }
+    private var signature: Int? = null
+
+    /** Suggestions follow what was watched and searched since the last visit. */
+    fun freshen() {
+        if (text.isNotEmpty()) return
+        viewModelScope.launch {
+            val now = c.content.tasteSignature()
+            if (now != signature) { signature = now; pager.load(text) }
+        }
+    }
 
     fun type(value: String) {
         if (value.trim() == text) return
@@ -64,6 +73,7 @@ class ChannelsFragment : ScreenFragment(R.layout.fragment_channels) {
         val status = StatusAdapter()
         b.list.stack(adapter, status)
         b.list.onNearEnd { vm.pager.more() }
+        vm.freshen()
         b.search.doAfterTextChanged { vm.type(it.toString()) }
         b.search.setOnEditorActionListener { _, id, _ ->
             (id == EditorInfo.IME_ACTION_SEARCH).also { if (it) { b.search.clearFocus(); ViewCompat.getWindowInsetsController(b.search)?.hide(WindowInsetsCompat.Type.ime()) } }

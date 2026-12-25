@@ -17,6 +17,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
@@ -37,10 +38,14 @@ import com.yvgroup.viewra.ui.ItemActions
 import com.yvgroup.viewra.ui.common.Option
 import com.yvgroup.viewra.ui.common.PanelDrawable
 import com.yvgroup.viewra.ui.common.Sheets
+import com.yvgroup.viewra.ui.common.UpdateDialog
 import com.yvgroup.viewra.ui.common.art
 import com.yvgroup.viewra.ui.explore.ExploreFragment
 import com.yvgroup.viewra.ui.player.PlayerSheet
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -50,6 +55,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var player: PlayerSheet
         private set
     val actions by lazy { ItemActions(this) }
+    val updateDialog by lazy { UpdateDialog(this) }
 
     /** Space the floating bottom panel covers; lists pad themselves with it. */
     val bottomInset = MutableStateFlow(0)
@@ -60,7 +66,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val tabs by lazy {
-        mapOf(R.id.home to b.tabHome, R.id.explore to b.tabExplore, R.id.channels to b.tabChannels, R.id.library to b.tabLibrary)
+        mapOf(R.id.home to b.tabHome, R.id.shorts to b.tabShorts, R.id.explore to b.tabSearch, R.id.channels to b.tabChannels, R.id.library to b.tabLibrary)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,13 +100,14 @@ class MainActivity : AppCompatActivity() {
                     info.roleDescription = getString(R.string.tab)
                 }
             })
-            view.setOnClickListener { selectTab(id, it) }
+            view.setOnClickListener { if (id == R.id.explore) openSearch() else selectTab(id) }
         }
         nav.addOnDestinationChangedListener { _, d, _ ->
             if (d.id in tabs) currentTab = d.id
             tabs.forEach { (id, v) -> v.isSelected = id == currentTab }
+            placeSearch()
         }
-        b.fab.setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); showAdd() }
+        b.fab.setOnClickListener { openSearch() }
 
         player = PlayerSheet(this, b.player)
         b.mini.run {
@@ -111,6 +118,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { container.playback.state.collect(::renderMini) }
+                launch {
+                    combine(container.updater.state, container.playback.state.map { it.playing || it.loading }.distinctUntilChanged(), ::Pair)
+                        .collect { (update, busy) -> updateDialog.render(update, busy) }
+                }
                 // Applying it while the activity is visible recreates it with the right colours.
                 launch { container.settings.flow.collect { androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(it.theme.night) } }
             }
@@ -119,8 +130,16 @@ class MainActivity : AppCompatActivity() {
         b.root.doOnLayout { reportFullyDrawn() }
     }
 
-    private fun selectTab(id: Int, view: View) {
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    /** The round search button floats only where nothing sits right above the bar; otherwise search is a plain tab. */
+    private fun placeSearch() {
+        val floating = !b.mini.root.isVisible && nav.currentDestination?.id != R.id.explore
+        b.fab.isVisible = floating
+        b.tabSearch.isInvisible = floating
+        panel.notched = floating
+    }
+
+    fun selectTab(id: Int) {
+        b.root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         if (id == currentTab) {
             // Second tap returns to the tab's root, the standard iOS and Android behaviour.
             if (nav.currentDestination?.id != id) nav.popBackStack(id, false)
@@ -131,13 +150,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun openSearch() {
-        selectTab(R.id.explore, b.tabExplore)
+        selectTab(R.id.explore)
         ExploreFragment.focusSearch.value = true
     }
 
     fun openChannel(item: ContentItem) {
-        if (item.creatorId.isEmpty()) return
-        if (item.provider != ProviderId.YOUTUBE) return actions.browse(item.url)
+        if (item.creatorId.isEmpty() || item.provider != ProviderId.YOUTUBE) return
         player.collapse()
         nav.navigate(R.id.channel, com.yvgroup.viewra.ui.channels.ChannelFragment.args(item.provider, item.creatorId, item.creatorName))
     }
@@ -153,8 +171,7 @@ class MainActivity : AppCompatActivity() {
         val item = s.item
         val show = item != null && !s.shorts
         b.mini.root.isVisible = show
-        b.fab.isVisible = !show
-        panel.notched = !show
+        placeSearch()
         if (item == null) return
         b.mini.run {
             miniTitle.text = item.title
@@ -162,11 +179,13 @@ class MainActivity : AppCompatActivity() {
             if (miniArt.tag != item.key) { miniArt.tag = item.key; miniArt.art(item.thumb) }
             miniPlay.setImageResource(if (s.playing) R.drawable.ic_pause else R.drawable.ic_play)
             miniPlay.contentDescription = getString(if (s.playing) R.string.pause else R.string.play)
+            miniPlay.isInvisible = s.loading
+            miniLoading.isVisible = s.loading
         }
         updatePip(s)
     }
 
-    private fun showAdd() {
+    fun showAdd() {
         Sheets.show(this, getString(R.string.add)) {
             listOf(
                 Option(getString(R.string.open_video_file), R.drawable.ic_film) { pickFile(arrayOf("video/*")) },
@@ -187,6 +206,21 @@ class MainActivity : AppCompatActivity() {
         validate = { if (Links.parse(it) is Link.YouTube) 0 else R.string.link_unsupported },
     ) { open(Links.parse(it)) }
 
+    override fun onStart() {
+        super.onStart()
+        container.updater.checkIfDue()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        container.updater.resume()
+    }
+
+    override fun onDestroy() {
+        updateDialog.close()
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -205,7 +239,7 @@ class MainActivity : AppCompatActivity() {
         when (link) {
             is Link.YouTube -> actions.openVideo(link.id)
             Link.Search -> b.root.post { openSearch() }
-            Link.Library -> b.root.post { selectTab(R.id.library, b.tabLibrary) }
+            Link.Library -> b.root.post { selectTab(R.id.library) }
             null -> message(R.string.link_unsupported)
         }
     }

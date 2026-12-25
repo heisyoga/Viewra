@@ -25,6 +25,7 @@ import com.yvgroup.viewra.core.data.ThemeMode
 import com.yvgroup.viewra.core.data.UserSettings
 import com.yvgroup.viewra.core.model.ProviderId
 import com.yvgroup.viewra.core.playback.QualityPolicy
+import com.yvgroup.viewra.core.update.Updater
 import com.yvgroup.viewra.databinding.FragmentListBinding
 import com.yvgroup.viewra.ui.common.Option
 import com.yvgroup.viewra.ui.common.Row
@@ -138,6 +139,18 @@ class SettingsFragment : ScreenFragment(R.layout.fragment_list) {
         if (app.crashLog.read() != null) row(R.string.crash_report, R.drawable.ic_flag) { crashReport() }
 
         section(R.string.about)
+        row(R.string.check_update, R.drawable.ic_download, chevron = false) {
+            main.updateDialog.unskip()
+            main.message(R.string.checking_update)
+            launchHere {
+                when (app.updater.check()) {
+                    Updater.Result.FOUND -> main.updateDialog.render(app.updater.state.value, false)
+                    Updater.Result.CURRENT -> main.message(R.string.up_to_date, BuildConfig.VERSION_NAME)
+                    Updater.Result.OFFLINE -> main.message(R.string.error_offline)
+                    Updater.Result.FAILED -> main.message(R.string.update_service)
+                }
+            }
+        }
         row(R.string.privacy_policy, R.drawable.ic_shield) { text(R.string.privacy_policy, getString(R.string.privacy_text)) }
         row(R.string.licences, R.drawable.ic_info) { text(R.string.licences, resources.openRawResource(R.raw.notices).bufferedReader().readText()) }
         row(R.string.report_copyright, R.drawable.ic_flag) { text(R.string.report_copyright, getString(R.string.copyright_text)) }

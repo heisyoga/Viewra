@@ -27,6 +27,7 @@ import com.yvgroup.viewra.core.playback.Downloads
 import com.yvgroup.viewra.core.playback.PlaybackCoordinator
 import com.yvgroup.viewra.core.provider.ContentRepository
 import com.yvgroup.viewra.core.provider.YouTubeProvider
+import com.yvgroup.viewra.core.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -118,6 +119,7 @@ class AppContainer(private val app: Application) {
     val content by lazy { ContentRepository({ settings.state.value }, library, youTube) }
     val playback by lazy { PlaybackCoordinator(app, scope, content, library, settings) }
     val downloads by lazy { Downloads(app, library) }
+    val updater by lazy { Updater(app, scope, { client }) }
 
     /** Images and API responses only; favourites, playlists, history and downloads are untouched. */
     suspend fun clearCache() = withContext(Dispatchers.IO) {

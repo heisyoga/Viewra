@@ -3,7 +3,9 @@ package com.yvgroup.viewra
 import com.yvgroup.viewra.core.model.AppError
 import com.yvgroup.viewra.core.model.FeedQuery
 import com.yvgroup.viewra.core.provider.YouTubeProvider
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -55,5 +57,15 @@ class YouTubeTest {
     @Test fun `no connection is reported as offline`() = runBlocking {
         val dead = OkHttpClient.Builder().addNetworkInterceptor { throw IOException("down") }.dns { throw java.net.UnknownHostException(it) }.build()
         try { YouTubeProvider(dead, { "ID" }, { "in" }).feed(FeedQuery()); fail() } catch (e: AppError) { assertEquals(AppError.Offline::class, e::class) }
+    }
+
+    @Test fun `a slow source does not hold up the feed`() = runTest {
+        val r = YouTubeProvider.gather(listOf(100L, 60_000L, 2_000L, 10L), 3_000, { it > 10 }, late = -1L) { delay(it); it }
+        assertEquals(listOf(100L, -1L, 2_000L, 10L), r)
+        assertEquals(3_100L, testScheduler.currentTime)
+    }
+
+    @Test fun `without a useful answer every source is waited for`() = runTest {
+        assertEquals(listOf(1L, 9_000L), YouTubeProvider.gather(listOf(1L, 9_000L), 3_000, { false }, late = -1L) { delay(it); it })
     }
 }

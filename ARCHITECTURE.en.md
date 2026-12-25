@@ -21,7 +21,7 @@ Viewra is one Gradle module with three layers. Screens talk only to the core lay
 ```mermaid
 flowchart TB
     subgraph UI["Interface · ui"]
-        Home["Home, Explore, Channels, Library"]
+        Home["Home, Search, Channels, Library"]
         Player["PlayerSheet, Shorts"]
         Official["OfficialPlayerActivity"]
     end
@@ -30,12 +30,14 @@ flowchart TB
         Library["LibraryRepository"]
         Coord["PlaybackCoordinator"]
         Settings["SettingsRepository"]
+        Update["Updater"]
     end
     subgraph Edge["Sources and system"]
         YT["YouTubeProvider · NewPipeExtractor"]
         Service["PlaybackService · ExoPlayer"]
         DB[("Room")]
         Store[("DataStore")]
+        GH["GitHub Releases"]
     end
     Home --> Content
     Home --> Library
@@ -48,6 +50,7 @@ flowchart TB
     Coord --> Service
     Library --> DB
     Settings --> Store
+    Update --> GH
 ```
 
 | Package | Responsibility |
@@ -55,6 +58,7 @@ flowchart TB
 | `core/provider` | The `ContentProvider` interface and its YouTube implementation |
 | `core/playback` | One player session, quality rules, and earlier downloaded files |
 | `core/data` | Room, DataStore, and the local crash log |
+| `core/update` | Checks for, downloads, and installs new versions |
 | `core/net` | Link validation |
 | `ui` | Fragments, view models, and visual components |
 
@@ -89,7 +93,7 @@ sequenceDiagram
 | Value | Result |
 | --- | --- |
 | `Native` | Played by ExoPlayer over HLS or MP4 |
-| `OfficialLink` | Offers YouTube’s official player, or the official page for older items |
+| `OfficialLink` | Offers YouTube’s official player, when playback in Viewra is refused |
 | `Unavailable` | Shows the reason: private, processing, or removed |
 
 ### Choosing quality
@@ -106,11 +110,31 @@ sequenceDiagram
 
 Every list uses `Pager`. A new request cancels the old one, so stale results never replace newer ones. An error keeps what is already loaded.
 
-Home and Explore combine several YouTube searches and lists. The queue fetches a video’s details only when it is about to play, which keeps requests to YouTube few.
+Home and Search combine several YouTube searches and lists. The queue fetches a video’s details only when it is about to play, which keeps requests to YouTube few.
+
+### Building recommendations
+
+`Taste` reads watch history, play counts, searches, likes, and followed channels. The weight of each event halves every 21 days.
+
+1. The channels and words with the most weight become requests to YouTube.
+2. The results are ranked on the device. One channel can’t pile up, and one place in five goes to an unfamiliar channel.
+3. The Channels tab uses the same weights.
+
+These rules are plain Kotlin and covered by unit tests. With personal recommendations off, Viewra doesn’t use your history.
+
+### Updating the app
+
+`Updater` checks the list of releases on GitHub at most every 6 hours, or when asked from Settings. Its dialog is mandatory. A way to skip it appears only after an update fails, so nobody is locked out.
+
+| Check | If it doesn’t match |
+| --- | --- |
+| SHA-256 from GitHub | The file is deleted |
+| Package name, signing key, and a higher `versionCode` | The file is deleted |
+| The user’s approval in Android’s dialog | The update is offered again |
 
 ### Storing data
 
-Room stores metadata, history, playlists, follows, likes, blocks, and earlier downloads.
+Room stores metadata, history, searches, playlists, follows, likes, blocks, and earlier downloads.
 
 ```mermaid
 erDiagram
@@ -141,7 +165,7 @@ flowchart LR
 To release a new version:
 
 1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then commit to `main`.
-2. Push a tag that matches `versionName`, such as `v0.2.0`. A tag with a hyphen, such as `v0.2.0-beta`, becomes a pre-release.
+2. Push a tag that matches `versionName`, such as `v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta`, becomes a pre-release.
 
 The signing key exists only in GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWRA_KEYSTORE_PASSWORD`) and on the owner’s computer. Instrumented tests need an emulator and run locally:
 
@@ -155,6 +179,7 @@ The signing key exists only in GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWRA
 | --- | --- |
 | YouTube through NewPipeExtractor | Needs no sign-in or API key. It isn’t an official YouTube route and can break when YouTube changes |
 | Bot checks aren’t bypassed | When YouTube refuses, Viewra offers the official player |
+| Updates through GitHub Releases | Viewra isn’t on the Play Store |
 | Likes and follows stay local | No account sign-in needed |
 | XML views, not Compose | Aimed at entry-level phones |
 | One module | Enough for the current size of the code |

@@ -2,10 +2,14 @@ package com.yvgroup.viewra.core.data
 
 import com.yvgroup.viewra.core.model.Channel
 import com.yvgroup.viewra.core.model.ContentItem
+import com.yvgroup.viewra.core.provider.Searched
+import com.yvgroup.viewra.core.provider.Taste
+import com.yvgroup.viewra.core.provider.Watched
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -29,7 +33,9 @@ class LibraryRepository(
     suspend fun recordProgress(item: ContentItem, positionMs: Long, durationMs: Long) {
         if (!settings().history) return
         dao.upsert(item)
-        dao.upsert(History(item.key, clock(), positionMs, durationMs))
+        val old = dao.history(item.key)
+        val plays = if (old == null) 1 else old.plays + if (isNewPlay(old, clock(), positionMs)) 1 else 0
+        dao.upsert(History(item.key, clock(), positionMs, durationMs, plays))
         dao.trimHistory(MAX_HISTORY)
     }
 
@@ -45,12 +51,20 @@ class LibraryRepository(
     suspend fun recordSearch(text: String) {
         val q = text.trim()
         if (q.isEmpty() || !settings().searchHistory) return
-        dao.upsert(SearchEntry(q.take(200), clock()))
+        val key = q.take(200)
+        dao.upsert(SearchEntry(key, clock(), (dao.search(key)?.uses ?: 0) + 1))
         dao.trimSearches(MAX_SEARCHES)
     }
     suspend fun searches(prefix: String) = dao.searches(escapeLike(prefix.trim()))
     suspend fun deleteSearch(query: String) = dao.deleteSearch(query)
     suspend fun clearSearches() = dao.clearSearches()
+
+    /** Only what the user lets Viewra keep: with history switched off, what was kept before no longer counts either. */
+    suspend fun taste() = Taste(
+        if (settings().history) history(300).first().map { Watched(it.item, it.lastPlayedAt, it.positionMs, it.durationMs, it.plays) } else emptyList(),
+        if (settings().searchHistory) dao.allSearches().map { Searched(it.query, it.lastUsedAt, it.uses) } else emptyList(),
+        liked.first().take(100), follows.first().mapTo(HashSet()) { it.channelKey }, clock(),
+    )
     suspend fun searchLocal(text: String) = dao.searchLocal(escapeLike(text.trim()))
 
     fun playlist(id: Long) = dao.playlist(id)
@@ -112,6 +126,10 @@ class LibraryRepository(
             if (durationMs > 0 && positionMs > durationMs - maxOf(15_000, durationMs / 20)) return 0
             return positionMs
         }
+
+        /** Progress is saved every few seconds; only coming back later, or starting a finished video over, is another play. */
+        fun isNewPlay(old: History, now: Long, positionMs: Long) = now - old.lastPlayedAt > 10 * 60_000 ||
+            old.positionMs > positionMs + 30_000 && old.positionMs > 5_000 && resumeFrom(old.positionMs, old.durationMs) == 0L
 
         fun escapeLike(s: String) = s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     }

@@ -106,7 +106,6 @@ class ChannelFragment : ScreenFragment(R.layout.fragment_channel) {
             val ch = vm.channel.value
             Sheets.show(requireContext(), ch.name) {
                 listOf(
-                    Option(getString(R.string.open_official), R.drawable.ic_open) { main.actions.browse(ch.url) },
                     Option(getString(R.string.hide_channel, ch.name), R.drawable.ic_block, destructive = true) {
                         viewLifecycleOwner.lifecycleScope.launch { library.block(ch.key, ch.name); back() }
                     },
@@ -114,6 +113,13 @@ class ChannelFragment : ScreenFragment(R.layout.fragment_channel) {
             }
         }
         combine(vm.channel, library.follow(vm.key), vm.tab, ::Triple).collectHere { (c, f, t) -> head.set(c, f, t) }
+        // The name moves into the bar once the header has scrolled away.
+        b.list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                val gone = (rv.layoutManager as androidx.recyclerview.widget.LinearLayoutManager).findFirstVisibleItemPosition() > 0
+                b.title.text = if (gone) vm.channel.value.name else ""
+            }
+        })
         combine(vm.tab, vm.videos.state, vm.playlists.state, ::Triple).collectHere { (tab, v, p) ->
             videos.submitList(if (tab == ChannelTab.HOME || tab == ChannelTab.VIDEOS) v.items else emptyList())
             lists.submitList(if (tab == ChannelTab.PLAYLISTS) p.items.map {
@@ -170,6 +176,8 @@ class ChannelFragment : ScreenFragment(R.layout.fragment_channel) {
 
         override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) = onBindViewHolder(holder, position)
         override fun onBindViewHolder(holder: Holder, position: Int) = ItemChannelHeaderBinding.bind(holder.itemView).run {
+            // Its place is kept while the channel loads; channels without a banner close the gap, as on YouTube.
+            banner.isVisible = channel.url.isEmpty() || channel.banner != null
             if (banner.tag != channel.banner) { banner.tag = channel.banner; banner.art(channel.banner) }
             avatar.avatar(channel.avatar, channel.name)
             name.text = channel.name

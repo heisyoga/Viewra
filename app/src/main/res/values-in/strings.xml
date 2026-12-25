@@ -37,7 +37,7 @@
     <string name="collections">Koleksi</string>
     <string name="comments">Komentar</string>
     <string name="continue_watching">Lanjutkan menonton</string>
-    <string name="copyright_text">Viewra tidak meng-host video. Untuk melaporkan konten, buka videonya, pilih “Buka halaman resmi”, lalu gunakan formulir laporan milik layanan yang meng-host.</string>
+    <string name="copyright_text">Viewra tidak meng-host video. Untuk melaporkan konten, buka menu videonya, pilih “Laporkan”, lalu gunakan formulir laporan milik layanan yang meng-host.</string>
     <string name="crash_report">Laporan crash</string>
     <string name="dark">Gelap</string>
     <string name="date">Tanggal</string>
@@ -68,7 +68,6 @@
     <string name="error_unavailable">Konten ini tidak lagi tersedia.</string>
     <string name="error_unsupported">Format ini tidak dapat diputar di perangkat ini.</string>
     <string name="exit_fullscreen">Keluar dari layar penuh</string>
-    <string name="explore">Jelajah</string>
     <string name="feed_preview">Pratinjau di beranda</string>
     <string name="feed_preview_detail">Diputar tanpa suara saat berhenti menggulir. Memakai lebih banyak data dan baterai.</string>
     <string name="filter">Filter</string>
@@ -156,7 +155,6 @@
     <string name="open_link">Buka tautan</string>
     <string name="open_official_player">Pakai pemutar YouTube</string>
     <string name="error_blocked">YouTube sedang tidak mengizinkan Viewra memutar video ini. Coba lagi nanti, atau pakai pemutar YouTube.</string>
-    <string name="open_official">Buka halaman resmi</string>
     <string name="open_video_file">Buka file video</string>
     <string name="open_youtube">Buka di YouTube</string>
     <string name="pause">Jeda</string>
@@ -178,7 +176,7 @@
     <string name="previous">Sebelumnya</string>
     <string name="privacy">Privasi</string>
     <string name="privacy_policy">Privasi</string>
-    <string name="privacy_text">Riwayat, playlist, tanda suka, dan pengaturan hanya disimpan di perangkat ini dan tidak ikut dicadangkan. Viewra tidak memiliki iklan, pelacak, atau analitik. Saat menjelajah, aplikasi menghubungi YouTube langsung, tanpa akun. YouTube dapat melihat alamat IP Anda seperti situs web lain.</string>
+    <string name="privacy_text">Riwayat, playlist, tanda suka, dan pengaturan hanya disimpan di perangkat ini dan tidak ikut dicadangkan. Viewra tidak memiliki iklan, pelacak, atau analitik. Saat menjelajah, aplikasi menghubungi YouTube langsung, tanpa akun. YouTube dapat melihat alamat IP Anda seperti situs web lain. Jika rekomendasi personal menyala, Beranda dan Channel juga meminta ke YouTube sebagian pencarian lama Anda dan channel yang paling sering Anda tonton. Ini bisa dimatikan. Saat dibuka, Viewra menanyakan versi baru ke GitHub; GitHub juga melihat alamat IP Anda.</string>
     <string name="profile">Profil</string>
     <string name="quality">Kualitas</string>
     <string name="quality_auto_detail">Mengikuti profil dan koneksi Anda</string>
@@ -208,7 +206,7 @@
     <string name="save">Simpan</string>
     <string name="save_history">Simpan riwayat tontonan</string>
     <string name="recommendations">Rekomendasi personal</string>
-    <string name="recommendations_detail">Channel yang Anda ikuti atau tonton didahulukan di “Mungkin Anda suka”. Dihitung di perangkat ini.</string>
+    <string name="recommendations_detail">Beranda dan Channel menyesuaikan dengan yang Anda tonton, putar ulang, cari, dan ikuti. Dihitung di perangkat ini.</string>
     <string name="save_searches">Simpan riwayat pencarian</string>
     <string name="saved_to">Disimpan ke %1$s</string>
     <string name="search">Cari</string>
@@ -269,4 +267,25 @@
     <plurals name="videos">
         <item quantity="other">%d video</item>
     </plurals>
+    <string name="loading">Memuat</string>
+    <string name="loading_video">Memuat video…</string>
+    <string name="loading_slow">Masih memuat. Koneksi atau YouTube sedang lambat.</string>
+    <string name="replay">Putar ulang</string>
+    <string name="hide_suggestions">Sembunyikan saran</string>
+    <string name="watch_next">Tonton berikutnya</string>
+    <string name="next_in">Berikutnya dalam %1$d dtk</string>
+    <string name="check_update">Periksa pembaruan</string>
+    <string name="checking_update">Memeriksa pembaruan…</string>
+    <string name="up_to_date">Viewra %1$s sudah versi terbaru</string>
+    <string name="update_required">Perbarui Viewra</string>
+    <string name="update_versions">Versi baru diperlukan untuk terus memakai Viewra. %1$s → %2$s, %3$s</string>
+    <string name="update_now">Perbarui</string>
+    <string name="update_continue">Lewati dulu</string>
+    <string name="update_downloading">Mengunduh %1$d%%</string>
+    <string name="update_confirm">Konfirmasi pembaruan di dialog Android. Jika diminta, izinkan Viewra memasang aplikasi.</string>
+    <string name="update_service">GitHub tidak merespons. Coba lagi nanti.</string>
+    <string name="update_damaged">Unduhan rusak. Coba lagi.</string>
+    <string name="update_untrusted">Pembaruan tidak ditandatangani oleh pembuat salinan Viewra ini, jadi tidak dipasang.</string>
+    <string name="update_install_failed">Android tidak dapat memasang pembaruan. Periksa ruang kosong, lalu coba lagi.</string>
+    <string name="opening_video">Membuka video…</string>
 </resources>
