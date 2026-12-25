@@ -28,7 +28,7 @@ Putar video dan musik dari YouTube, serta file di ponsel Anda, dalam satu aplika
 Viewra menampilkan video YouTube tanpa login atau kunci API, lalu memutarnya dengan pemutar native. Beranda dan saran channel mengikuti yang sering Anda tonton dan cari. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Viewra tidak menambahkan iklan, ID iklan, atau analitik.
 
 > [!IMPORTANT]
-> Ini versi alfa. Viewra baru diuji di emulator Android 17, belum di ponsel nyata. Lihat [status fitur](docs/STATUS-FR.md) sebelum mengandalkannya.
+> Ini versi alfa. Pemutaran YouTube sudah dicoba di ponsel nyata; pengujian lainnya baru dilakukan di emulator Android 17. Lihat [status fitur](docs/STATUS-FR.md) sebelum mengandalkannya.
 
 ### Tampilan
 

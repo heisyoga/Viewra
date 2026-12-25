@@ -28,7 +28,7 @@ Play video and music from YouTube, plus files on your phone, in one light native
 Viewra shows YouTube videos with no sign-in or API key and plays them in a native player. Home and channel suggestions follow what you often watch and search for. Likes, follows, history, and playlists stay on your device. Viewra adds no ads, advertising IDs, or analytics.
 
 > [!IMPORTANT]
-> This is an alpha. Viewra has been tested only on an Android 17 emulator, not on a physical phone. Check the [feature status](docs/STATUS-FR.md) (in Indonesian) before you rely on it.
+> This is an alpha. YouTube playback has been tried on a physical phone; other testing has been done only on an Android 17 emulator. Check the [feature status](docs/STATUS-FR.md) (in Indonesian) before you rely on it.
 
 ### Screens
 

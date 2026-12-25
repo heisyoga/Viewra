@@ -8,7 +8,7 @@ Diperiksa 25 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 | 01 Home | Diuji | Feed, memuat, offline; urutannya mengikuti riwayat tontonan dan pencarian |
 | 02 Search | Diuji | Bar cari di bawah, di atas keyboard; pembatalan permintaan lama dicakup unit test |
 | 03 Detail dan channel | Diuji | Banner memakai rasio banner YouTube |
-| 04 Playback | Sebagian diuji | Tampilan memuat dan saran akhir video diuji dengan klip lokal. Pada pemeriksaan 0.3.0-alpha, YouTube menolak semua video dan Shorts yang dicoba dari jaringan penguji, jadi pemutaran dari YouTube belum diulang pada versi ini. Beralih ke decoder software bila decoder perangkat gagal |
+| 04 Playback | Diuji | Pemutaran YouTube 0.3.0-alpha dicoba pemilik di ponsel nyata dan berhasil. Di jaringan emulator, YouTube menolak semua video yang dicoba, jadi tampilan memuat dan saran akhir video di sana diuji dengan klip lokal. Beralih ke decoder software bila decoder perangkat gagal |
 | 05 Kualitas adaptif | Diuji | Aturan batas lewat unit test; perpindahan jaringan belum |
 | 06 Layar penuh, mini-player | Diuji | |
 | 07 Kecepatan, subtitle | Dibuat | |
