@@ -61,11 +61,8 @@ data class UserSettings(
     val recommendations: Boolean = true,
     val updates: Boolean = false,
     val diagnostics: Diagnostics = Diagnostics.OFF,
-    val source: ProviderId = ProviderId.PEERTUBE,
-    val instance: String = DEFAULT_INSTANCE,
 ) {
     companion object {
-        const val DEFAULT_INSTANCE = "tilvids.com"
     }
 }
 
@@ -95,15 +92,12 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val recommendations = booleanPreferencesKey("recommendations")
         val updates = booleanPreferencesKey("updates")
         val diagnostics = stringPreferencesKey("diagnostics")
-        val source = stringPreferencesKey("source")
-        val instance = stringPreferencesKey("instance")
     }
 
     val flow: Flow<UserSettings> = context.store.data.map(::read)
 
     val state: StateFlow<UserSettings> = flow.stateIn(scope, SharingStarted.Eagerly, UserSettings())
 
-    val sourceChanges = sourceChanges(flow, state)
 
 
     suspend fun update(change: (UserSettings) -> UserSettings) {
@@ -129,8 +123,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.recommendations] = s.recommendations
             p[K.updates] = s.updates
             p[K.diagnostics] = s.diagnostics.name
-            p[K.source] = s.source.name
-            p[K.instance] = s.instance
             if (s.theme != old.theme) StartupPrefs.setTheme(context, s.theme)
         }
     }
@@ -162,8 +154,6 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             recommendations = p[K.recommendations] ?: d.recommendations,
             updates = p[K.updates] ?: d.updates,
             diagnostics = p[K.diagnostics].toEnum(d.diagnostics),
-            source = p[K.source].toEnum(d.source),
-            instance = p[K.instance] ?: d.instance,
         )
     }
 }
@@ -177,10 +167,3 @@ object StartupPrefs {
     fun theme(c: Context): ThemeMode = prefs(c).getString("theme", null).toEnum(ThemeMode.DARK)
     fun setTheme(c: Context, mode: ThemeMode) = prefs(c).edit { putString("theme", mode.name) }
 }
-
-/**
- * Emits when the content source is first known and whenever it changes. Waits for [state], because requests read
- * the server from there; reloading earlier would fetch from the old server again.
- */
-fun sourceChanges(stored: Flow<UserSettings>, state: Flow<UserSettings>): Flow<Pair<ProviderId, String>> =
-    stored.map { it.source to it.instance }.distinctUntilChanged().onEach { new -> state.first { it.source to it.instance == new } }

@@ -20,7 +20,7 @@ import org.junit.Test
 class PolicyTest {
     private fun f(h: Int, fps: Int = 30) = StreamFile(h, fps, "https://x/$h-$fps", 1)
 
-    @Test fun `defaults match the PRD baseline`() {
+    @Test fun `defaults match the balanced baseline`() {
         val s = UserSettings()
         assertEquals(720, QualityPolicy.maxHeight(s, metered = false, shorts = false))
         assertEquals(30, s.maxFps)

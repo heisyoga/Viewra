@@ -3,11 +3,12 @@ package com.yvgroup.viewra.core.model
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+/** PEERTUBE only labels items saved by the first alpha; it is no longer a source. */
 enum class ProviderId { PEERTUBE, YOUTUBE, LOCAL }
 
 /**
  * One playable thing, from any source. [key] is the stable identity used by playlists, history and
- * the player. For PeerTube [externalId] is `host/uuid`, so saved items survive an instance change.
+ * the player.
  */
 @Entity(tableName = "content")
 data class ContentItem(
@@ -51,6 +52,8 @@ data class ContentDetails(
     val playback: PlaybackDescriptor,
     /** Files the publisher explicitly offers for download; empty when they don't. */
     val downloads: List<StreamFile> = emptyList(),
+    /** What the source suggests next, when it comes with the details anyway. */
+    val related: List<ContentItem> = emptyList(),
 )
 
 /** How an item may be played. The provider decides; the UI never works around it. */
@@ -61,7 +64,6 @@ sealed interface PlaybackDescriptor {
         val captions: List<CaptionTrack> = emptyList(),
     ) : PlaybackDescriptor
 
-    data class OfficialPlayer(val videoId: String) : PlaybackDescriptor
     data class OfficialLink(val url: String) : PlaybackDescriptor
     data class Unavailable(val reason: Reason) : PlaybackDescriptor
 
@@ -118,5 +120,4 @@ sealed class AppError(cause: Throwable? = null) : Exception(cause) {
     class NotFound : AppError()
     class RateLimited : AppError()
     class Service(cause: Throwable? = null) : AppError(cause)
-    class NeedsSetup : AppError()
 }

@@ -13,8 +13,8 @@ android {
         applicationId = "com.yvgroup.viewra"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0-alpha"
+        versionCode = 2
+        versionName = "0.2.0-alpha"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -53,6 +53,8 @@ android {
         }
     }
     compileOptions {
+        // NewPipeExtractor uses java.time and java.net calls newer than Android 10.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -65,7 +67,7 @@ android {
     }
     lint {
         abortOnError = true
-        // Versions are pinned on purpose (PRD 7.1).
+        // Versions are pinned on purpose.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 }
@@ -101,6 +103,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.guava)
     implementation(libs.okhttp)
+    implementation(libs.newpipe.extractor)
+    implementation(libs.jsoup)
+    coreLibraryDesugaring(libs.desugar.nio)
     implementation(libs.coil)
     implementation(libs.coil.network.okhttp)
 

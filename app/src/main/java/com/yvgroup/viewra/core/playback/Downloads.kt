@@ -13,24 +13,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Saves files the publisher offers for download. The system DownloadManager does the work, so no service of ours runs. */
+/** Files saved by the first alpha. They still play and can be deleted; the current source offers no downloads. */
 class Downloads(private val context: Context, private val library: LibraryRepository) {
     private val manager = context.getSystemService<DownloadManager>()!!
 
     enum class Status { WAITING, RUNNING, DONE, FAILED }
     data class Progress(val status: Status, val percent: Int)
-
-    suspend fun start(item: ContentItem, file: StreamFile) {
-        library.offlineEntry(item.key)?.let { remove(item.key) }
-        val name = "${item.externalId.substringAfter('/').filter { it.isLetterOrDigit() || it == '-' }}-${file.height}.mp4"
-        val request = DownloadManager.Request(file.url.toUri())
-            .setTitle(item.title)
-            .setMimeType("video/mp4")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_MOVIES, name)
-        val id = withContext(Dispatchers.IO) { manager.enqueue(request) }
-        library.saveOffline(item, Offline(item.key, id, name, file.height, System.currentTimeMillis()))
-    }
 
     suspend fun progress(id: Long): Progress = withContext(Dispatchers.IO) {
         manager.query(DownloadManager.Query().setFilterById(id))?.use { c ->

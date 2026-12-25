@@ -16,7 +16,7 @@ Understand how the screens, the content sources, and a single player work togeth
 
 ## Overview
 
-Viewra is one Gradle module with three layers. Screens talk only to the core layer, and every content source sits behind one interface.
+Viewra is one Gradle module with three layers. Screens talk only to the core layer, and YouTube sits behind one interface.
 
 ```mermaid
 flowchart TB
@@ -32,8 +32,7 @@ flowchart TB
         Settings["SettingsRepository"]
     end
     subgraph Edge["Sources and system"]
-        PT["PeerTubeProvider"]
-        YT["YouTubeProvider"]
+        YT["YouTubeProvider · NewPipeExtractor"]
         Service["PlaybackService · ExoPlayer"]
         DB[("Room")]
         Store[("DataStore")]
@@ -41,8 +40,7 @@ flowchart TB
     Home --> Content
     Home --> Library
     Player --> Coord
-    Home -- "YouTube link" --> Official
-    Content --> PT
+    Player -- "if YouTube refuses" --> Official
     Content --> YT
     Content --> Library
     Coord --> Content
@@ -54,10 +52,10 @@ flowchart TB
 
 | Package | Responsibility |
 | --- | --- |
-| `core/provider` | The `ContentProvider` interface and its PeerTube and YouTube implementations |
-| `core/playback` | One player session, quality rules, and downloads |
-| `core/data` | Room, DataStore, encrypted secrets, and the local crash log |
-| `core/net` | HTTP, error classification, and link validation |
+| `core/provider` | The `ContentProvider` interface and its YouTube implementation |
+| `core/playback` | One player session, quality rules, and earlier downloaded files |
+| `core/data` | Room, DataStore, and the local crash log |
+| `core/net` | Link validation |
 | `ui` | Fragments, view models, and visual components |
 
 `AppContainer` in `ViewraApp.kt` creates all of these objects. There is no dependency injection framework.
@@ -91,8 +89,7 @@ sequenceDiagram
 | Value | Result |
 | --- | --- |
 | `Native` | Played by ExoPlayer over HLS or MP4 |
-| `OfficialPlayer` | Opened in YouTube’s official player |
-| `OfficialLink` | Opened on the official page |
+| `OfficialLink` | Offers YouTube’s official player, or the official page for older items |
 | `Unavailable` | Shows the reason: private, processing, or removed |
 
 ### Choosing quality
@@ -109,11 +106,11 @@ sequenceDiagram
 
 Every list uses `Pager`. A new request cancels the old one, so stale results never replace newer ones. An error keeps what is already loaded.
 
-When the source changes, screens wait for `sourceChanges`. It emits only once the next request is certain to use the new server.
+Home and Explore combine several YouTube searches and lists. The queue fetches a video’s details only when it is about to play, which keeps requests to YouTube few.
 
 ### Storing data
 
-Room stores metadata, history, playlists, follows, likes, blocks, and downloads. YouTube metadata older than 30 days is removed.
+Room stores metadata, history, playlists, follows, likes, blocks, and earlier downloads.
 
 ```mermaid
 erDiagram
@@ -130,7 +127,6 @@ erDiagram
 | --- | --- |
 | Network | HTTPS only, with system certificates only |
 | Incoming links | Host, port, and ID are checked before use; IP addresses and local networks are refused |
-| API key | AES-GCM with Android Keystore; sent in a header, not the URL |
 | Media session | Only Viewra and trusted system controllers may connect |
 | Backup | Turned off, so history doesn’t leave the device |
 
@@ -157,8 +153,9 @@ The signing key exists only in GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWRA
 
 | Decision | Reason |
 | --- | --- |
-| YouTube only through the official player | Follows YouTube’s rules; no scraping or ad blocking |
-| Likes and follows stay local | No need to ask for a PeerTube account password |
+| YouTube through NewPipeExtractor | Needs no sign-in or API key. It isn’t an official YouTube route and can break when YouTube changes |
+| Bot checks aren’t bypassed | When YouTube refuses, Viewra offers the official player |
+| Likes and follows stay local | No account sign-in needed |
 | XML views, not Compose | Aimed at entry-level phones |
 | One module | Enough for the current size of the code |
 

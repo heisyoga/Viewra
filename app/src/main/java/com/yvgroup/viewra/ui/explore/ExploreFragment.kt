@@ -68,8 +68,7 @@ class ExploreViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            combine(query, c.settings.sourceChanges, ::Pair).distinctUntilChanged()
-                .collect { (q, _) -> pager.load(q) }
+            query.collect { pager.load(it) }
         }
     }
 

@@ -39,7 +39,6 @@ import com.yvgroup.viewra.ui.common.PanelDrawable
 import com.yvgroup.viewra.ui.common.Sheets
 import com.yvgroup.viewra.ui.common.art
 import com.yvgroup.viewra.ui.explore.ExploreFragment
-import com.yvgroup.viewra.ui.player.OfficialPlayerActivity
 import com.yvgroup.viewra.ui.player.PlayerSheet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -138,20 +137,15 @@ class MainActivity : AppCompatActivity() {
 
     fun openChannel(item: ContentItem) {
         if (item.creatorId.isEmpty()) return
+        if (item.provider != ProviderId.YOUTUBE) return actions.browse(item.url)
         player.collapse()
         nav.navigate(R.id.channel, com.yvgroup.viewra.ui.channels.ChannelFragment.args(item.provider, item.creatorId, item.creatorName))
     }
 
-    /** Routes to the only player the source allows. */
+    /** Opens the player, keeping what is already playing if it is the same item. */
     fun play(item: ContentItem, queue: List<ContentItem> = listOf(item), fromStart: Boolean = false) {
-        if (item.provider == ProviderId.YOUTUBE) {
-            container.playback.close()
-            OfficialPlayerActivity.start(this, item.externalId)
-            return
-        }
-        val playable = queue.filter { it.provider != ProviderId.YOUTUBE }
         if (container.playback.state.value.run { this.item?.key != item.key || error != null || shorts } || queue.size > 1)
-            container.playback.play(item, playable, fromStart = fromStart)
+            container.playback.play(item, queue, fromStart = fromStart)
         player.expand()
     }
 
@@ -190,7 +184,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun askLink() = Sheets.input(this, R.string.open_link, R.string.link_hint,
-        validate = { if (Links.parse(it) is Link.Video || Links.parse(it) is Link.YouTube) 0 else R.string.link_unsupported },
+        validate = { if (Links.parse(it) is Link.YouTube) 0 else R.string.link_unsupported },
     ) { open(Links.parse(it)) }
 
     override fun onNewIntent(intent: Intent) {
@@ -209,8 +203,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun open(link: Link?) {
         when (link) {
-            is Link.YouTube -> { container.playback.close(); OfficialPlayerActivity.start(this, link.id) }
-            is Link.Video -> actions.openRemote(link)
+            is Link.YouTube -> actions.openVideo(link.id)
             Link.Search -> b.root.post { openSearch() }
             Link.Library -> b.root.post { selectTab(R.id.library, b.tabLibrary) }
             null -> message(R.string.link_unsupported)
@@ -224,7 +217,8 @@ class MainActivity : AppCompatActivity() {
             setBackgroundTint(getColor(R.color.label))
             setTextColor(getColor(R.color.background))
             setActionTextColor(getColor(R.color.background))
-            if (action != 0) setAction(action) { onAction() }
+            // Long enough to read the message and still reach its button.
+            if (action != 0) setAction(action) { onAction() }.setDuration(8_000)
         }.show()
     }
 

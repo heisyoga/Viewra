@@ -32,7 +32,7 @@ object Format {
     fun channel(c: Context, ch: Channel) = listOfNotNull(
         ch.followers?.let { c.getString(R.string.followers, count(c, it)) },
         ch.videoCount?.let { c.getString(R.string.video_count, count(c, it)) },
-    ).joinToString("   ").ifEmpty { ch.id.substringAfter('/') }
+    ).joinToString("   ")
 
     /** One sentence for TalkBack instead of five separate stops per card. */
     fun spoken(c: Context, i: ContentItem) = listOfNotNull(
@@ -48,6 +48,7 @@ fun PlayError.message() = when (this) {
     PlayError.UNAVAILABLE -> R.string.error_unavailable
     PlayError.LOCAL_GONE -> R.string.error_local_gone
     PlayError.DENIED -> R.string.error_denied
+    PlayError.BLOCKED -> R.string.error_blocked
     PlayError.SERVICE -> R.string.error_service
 }
 
@@ -56,6 +57,5 @@ fun AppError.message() = when (this) {
     is AppError.Denied -> R.string.error_denied
     is AppError.NotFound -> R.string.error_unavailable
     is AppError.RateLimited -> R.string.error_rate
-    is AppError.NeedsSetup -> R.string.error_setup
     is AppError.Service -> R.string.error_service
 }

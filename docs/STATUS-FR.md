@@ -20,12 +20,12 @@ Diperiksa 25 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 | 13 Media lokal | Dibuat | Pemilih file belum dicoba |
 | 14 Latar belakang, Music Mode | Diuji | Music Mode belum dicoba |
 | 15 PiP | Diuji | |
-| 16 Akun tersinkron | **Tidak ada** | PeerTube hanya menerima kata sandi langsung, yang sengaja dihindari Viewra; YouTube butuh OAuth client Anda |
+| 16 Akun tersinkron | **Tidak ada** | Tidak ada login YouTube |
 | 17 Komentar | Sebagian | Baca dan balasan; menulis lewat halaman resmi |
 | 18 Antrean | Dibuat | |
-| 19 Offline berizin | Diuji | Unduhan hanya jika pemilik video mengizinkan |
-| 20 Multi-provider | Sebagian | PeerTube diuji; YouTube API hanya dengan server tiruan |
-| 21 Shorts, Live | Sebagian | Shorts diuji; tidak ada siaran live saat diperiksa; live chat hanya di halaman resmi |
+| 19 Offline berizin | **Tidak ada** | Video YouTube tidak bisa diunduh; berkas unduhan lama masih bisa diputar |
+| 20 Multi-provider | Dihapus | YouTube satu-satunya sumber, atas permintaan pemilik |
+| 21 Shorts, Live | Sebagian | Shorts diuji dengan YouTube; dua siaran live yang dicoba ditolak YouTube di pemutar Viewra, satu lalu diputar di pemutar resmi; live chat hanya di halaman resmi |
 | 22 Interaksi | Sebagian | Suka, ikuti, blokir disimpan lokal; laporan membuka halaman resmi |
 | 23 Kontrol lanjutan | Dibuat | |
 | 24 Kualitas lanjutan | Dibuat | 4K/HDR/60 fps butuh perangkat yang mendukung |
@@ -40,11 +40,11 @@ Sengaja tidak dibuat (marketplace, iklan, game, hadiah, promosi): tidak ada laya
 
 ## Angka performa
 
-Angka emulator hanya petunjuk; targetnya diukur pada perangkat Helio P35 fisik.
+Selain ukuran APK, angka di bawah berasal dari versi sebelum YouTube menjadi satu-satunya sumber. Angka emulator hanya petunjuk; targetnya diukur pada perangkat Helio P35 fisik.
 
 | Ukuran | Hasil emulator | Target |
 | --- | --- | --- |
-| APK teroptimasi | 4,9 MB | ≤ 20 MiB |
+| APK teroptimasi | 6,4 MB | ≤ 20 MiB |
 | Cold start, 12 kali | 0,7–1,7 dtk (tampilan pertama) | p90 ≤ 2,0 dtk |
 | Memori setelah menggulir | 62 MiB PSS | p95 ≤ 150 MiB |
 | Frame tersendat saat menggulir | 12% | ≤ 5%, **belum tercapai di emulator** |
@@ -53,4 +53,4 @@ Belum diukur: memori pemutaran 30 menit, frame terbuang, baterai, sesi 60 menit,
 
 ## Tes
 
-25 unit test dan 6 tes instrumentasi lolos. Lint: 0 error, 21 peringatan.
+21 unit test dan 5 tes instrumentasi lolos. Lint: 0 error, 20 peringatan.

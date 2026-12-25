@@ -17,15 +17,15 @@
 
 # Viewra
 
-Play video and music from PeerTube, YouTube links, and files on your phone, in one light native app.
+Play video and music from YouTube, plus files on your phone, in one light native app.
 
-**Availability** Android 10+ · Version 0.1.0-alpha · Indonesian, English
+**Availability** Android 10+ · Version 0.2.0-alpha · Indonesian, English
 
 ![Three Viewra screens: a channel, Home, and the player](docs/images/hero.jpg)
 
 ## Overview
 
-Viewra shows videos from the PeerTube server you choose and plays them in a native player. Likes, follows, history, and playlists stay on your device. There are no ads, advertising IDs, or analytics.
+Viewra shows YouTube videos with no sign-in or API key and plays them in a native player. Likes, follows, history, and playlists stay on your device. Viewra adds no ads, advertising IDs, or analytics.
 
 > [!IMPORTANT]
 > This is an alpha. Viewra has been tested only on an Android 17 emulator, not on a physical phone. Check the [feature status](docs/STATUS-FR.md) (in Indonesian) before you rely on it.
@@ -36,7 +36,7 @@ The app follows your phone’s language. These screens show it in Indonesian.
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/images/home.webp" alt="A feed from the source you choose" width="240"><br><b>Home</b><br><sub>A feed from the source you choose</sub></td>
+<td align="center" width="33%"><img src="docs/images/home.webp" alt="A feed of YouTube videos" width="240"><br><b>Home</b><br><sub>A feed of YouTube videos</sub></td>
 <td align="center" width="33%"><img src="docs/images/player.webp" alt="Quality, speed, and comments" width="240"><br><b>Player</b><br><sub>Quality, speed, and comments</sub></td>
 <td align="center" width="33%"><img src="docs/images/explore.webp" alt="Search and filter by topic" width="240"><br><b>Explore</b><br><sub>Search and filter by topic</sub></td>
 </tr>
@@ -89,20 +89,19 @@ cd Viewra && ./gradlew :app:installDebug
 | Topic | What you can do |
 | --- | --- |
 | Playlists | Create, edit, and reorder them on your device |
-| Downloads | Save for offline use when the video’s owner allows it |
 | Local files | Open video and audio with the system file picker |
 
 ### Content sources
 
 | Source | How it works |
 | --- | --- |
-| PeerTube | `tilvids.com` by default. Change it in **Settings > Source**. |
-| YouTube | Links open in YouTube’s official player, including its ads and limits. The feed and search need your own Data API v3 key. |
+| YouTube | Automatic, with nothing to set up. Data comes through [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), not the official API. If YouTube refuses, Viewra offers YouTube’s official player. |
+| Local files | Opened with the system file picker. |
 
 ### Privacy and security
 
 - Every connection uses HTTPS.
-- Your API key is encrypted with Android Keystore.
+- Video requests go straight to YouTube, so YouTube still sees your IP address.
 - Viewra doesn’t ask for access to all your storage, location, contacts, or screen overlays.
 - Crash logs are off by default. If you turn them on, they stay on the device.
 
@@ -110,13 +109,15 @@ cd Viewra && ./gradlew :app:installDebug
 
 - There is no account sign-in yet. To write a comment, Viewra opens the video’s official page.
 - Live chat is available only on the official page.
+- YouTube videos can’t be downloaded.
+- YouTube sometimes refuses requests or changes its service. Playback can fail until Viewra is updated.
 - Performance on physical phones hasn’t been measured.
 
 ## Built With
 
 <img alt="Kotlin, Android Studio, Gradle, SQLite, GitHub Actions" src="https://skillicons.dev/icons?i=kotlin,androidstudio,gradle,sqlite,githubactions">
 
-<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="PeerTube API v1" src="https://img.shields.io/badge/PeerTube-API_v1-F1680D?style=flat-square&logo=peertube&logoColor=white"> <img alt="YouTube IFrame" src="https://img.shields.io/badge/YouTube-IFrame-FF0000?style=flat-square&logo=youtube&logoColor=white">
+<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="NewPipeExtractor 0.27.2" src="https://img.shields.io/badge/NewPipeExtractor-0.27.2-CD201F?style=flat-square"> <img alt="YouTube IFrame" src="https://img.shields.io/badge/YouTube-IFrame-FF0000?style=flat-square&logo=youtube&logoColor=white">
 
 ## See Also
 
@@ -128,8 +129,8 @@ cd Viewra && ./gradlew :app:installDebug
 
 ### License and credits
 
-This repository has no open-source license yet, so its owner keeps the copyright. Third-party library licenses are in **Settings > Open-source licences**.
+Viewra is licensed under [GPL-3.0](LICENSE), the same license as NewPipeExtractor, which it uses. Third-party library licenses are in **Settings > Open-source licences**.
 
-The videos and thumbnails shown come from [Blender Studio and the Blender Foundation](https://video.blender.org) and belong to their creators. Viewra is not affiliated with Blender, PeerTube, YouTube, or Google.
+The videos and thumbnails shown come from [Blender Studio and the Blender Foundation](https://video.blender.org) and belong to their creators. Viewra is not affiliated with Blender, NewPipe, YouTube, or Google.
 
 <img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=90&section=footer">

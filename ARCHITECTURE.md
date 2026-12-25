@@ -16,7 +16,7 @@ Pahami bagaimana layar, sumber konten, dan satu pemutar bekerja bersama.
 
 ## Ikhtisar
 
-Viewra adalah satu modul Gradle dengan tiga lapisan. Layar hanya berbicara dengan lapisan inti, dan setiap sumber konten berada di balik satu antarmuka.
+Viewra adalah satu modul Gradle dengan tiga lapisan. Layar hanya berbicara dengan lapisan inti, dan YouTube berada di balik satu antarmuka.
 
 ```mermaid
 flowchart TB
@@ -32,8 +32,7 @@ flowchart TB
         Settings["SettingsRepository"]
     end
     subgraph Edge["Sumber dan sistem"]
-        PT["PeerTubeProvider"]
-        YT["YouTubeProvider"]
+        YT["YouTubeProvider · NewPipeExtractor"]
         Service["PlaybackService · ExoPlayer"]
         DB[("Room")]
         Store[("DataStore")]
@@ -41,8 +40,7 @@ flowchart TB
     Home --> Content
     Home --> Library
     Player --> Coord
-    Home -- "tautan YouTube" --> Official
-    Content --> PT
+    Player -- "jika YouTube menolak" --> Official
     Content --> YT
     Content --> Library
     Coord --> Content
@@ -54,10 +52,10 @@ flowchart TB
 
 | Paket | Tanggung jawab |
 | --- | --- |
-| `core/provider` | Antarmuka `ContentProvider`, dan penerapan PeerTube serta YouTube |
-| `core/playback` | Satu sesi pemutar, aturan kualitas, dan unduhan |
-| `core/data` | Room, DataStore, kunci terenkripsi, dan log crash lokal |
-| `core/net` | HTTP, klasifikasi galat, dan validasi tautan |
+| `core/provider` | Antarmuka `ContentProvider` dan penerapannya untuk YouTube |
+| `core/playback` | Satu sesi pemutar, aturan kualitas, dan berkas unduhan lama |
+| `core/data` | Room, DataStore, dan log crash lokal |
+| `core/net` | Validasi tautan |
 | `ui` | Fragment, ViewModel, dan komponen tampilan |
 
 `AppContainer` di `ViewraApp.kt` membuat semua objek ini. Tidak ada kerangka dependency injection.
@@ -91,8 +89,7 @@ sequenceDiagram
 | Nilai | Hasil |
 | --- | --- |
 | `Native` | Diputar oleh ExoPlayer melalui HLS atau MP4 |
-| `OfficialPlayer` | Dibuka di pemutar resmi YouTube |
-| `OfficialLink` | Dibuka di halaman resmi |
+| `OfficialLink` | Menawarkan pemutar resmi YouTube, atau halaman resmi untuk item lama |
 | `Unavailable` | Menampilkan alasan: privat, sedang diproses, atau dihapus |
 
 ### Memilih kualitas
@@ -109,11 +106,11 @@ sequenceDiagram
 
 Semua daftar memakai `Pager`. Permintaan baru membatalkan yang lama, sehingga hasil lama tidak menimpa hasil baru. Galat mempertahankan isi yang sudah dimuat.
 
-Saat sumber diganti, layar menunggu `sourceChanges`. Aliran ini baru memancarkan nilai setelah permintaan berikutnya pasti memakai server baru.
+Beranda dan Jelajah menggabungkan beberapa pencarian dan daftar YouTube. Antrean mengambil detail video hanya saat akan diputar, agar permintaan ke YouTube tetap sedikit.
 
 ### Menyimpan data
 
-Room menyimpan metadata, riwayat, playlist, ikuti, suka, blokir, dan unduhan. Metadata YouTube yang lebih tua dari 30 hari dihapus.
+Room menyimpan metadata, riwayat, playlist, ikuti, suka, blokir, dan unduhan lama.
 
 ```mermaid
 erDiagram
@@ -130,7 +127,6 @@ erDiagram
 | --- | --- |
 | Jaringan | HTTPS saja, dengan sertifikat sistem saja |
 | Tautan masuk | Host, port, dan ID diperiksa sebelum dipakai; alamat IP dan jaringan lokal ditolak |
-| Kunci API | AES-GCM dengan Android Keystore; dikirim di header, bukan URL |
 | Sesi media | Hanya Viewra dan pengendali sistem tepercaya yang boleh terhubung |
 | Cadangan | Dimatikan, agar riwayat tidak keluar dari perangkat |
 
@@ -157,8 +153,9 @@ Kunci tanda tangan hanya ada di GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWR
 
 | Keputusan | Alasan |
 | --- | --- |
-| YouTube hanya lewat pemutar resmi | Mengikuti aturan YouTube; tidak ada scraping atau pemblokiran iklan |
-| Suka dan ikuti disimpan lokal | Tidak perlu meminta kata sandi akun PeerTube |
+| YouTube lewat NewPipeExtractor | Tidak perlu login atau kunci API. Ini bukan jalur resmi YouTube dan bisa rusak saat YouTube berubah |
+| Pemeriksaan bot tidak diakali | Saat YouTube menolak, Viewra menawarkan pemutar resmi |
+| Suka dan ikuti disimpan lokal | Tidak perlu login akun |
 | XML View, bukan Compose | Ditujukan untuk ponsel kelas bawah |
 | Satu modul | Cukup untuk ukuran kode saat ini |
 

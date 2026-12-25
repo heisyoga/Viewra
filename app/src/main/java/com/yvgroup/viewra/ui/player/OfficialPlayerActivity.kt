@@ -21,18 +21,15 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
-import androidx.lifecycle.lifecycleScope
 import com.yvgroup.viewra.R
-import com.yvgroup.viewra.container
-import com.yvgroup.viewra.core.model.AppError
 import com.yvgroup.viewra.core.model.ContentItem
+import com.yvgroup.viewra.core.provider.YouTubeProvider
 import com.yvgroup.viewra.core.model.ProviderId
 import com.yvgroup.viewra.databinding.ActivityOfficialBinding
 import com.yvgroup.viewra.ui.common.setTextOrGone
-import kotlinx.coroutines.launch
 
 /**
- * YouTube's own embedded player, untouched: its ads, branding and controls stay as they are, nothing is drawn over
+ * Fallback for videos YouTube does not hand to other players: its own embedded player, untouched: its ads, branding and controls stay as they are, nothing is drawn over
  * it, and it stops when this screen is left. The WebView exists only while the screen does, so its memory comes back.
  */
 class OfficialPlayerActivity : AppCompatActivity() {
@@ -40,7 +37,6 @@ class OfficialPlayerActivity : AppCompatActivity() {
     private var web: WebView? = null
     private var custom: View? = null
     private var customCallback: WebChromeClient.CustomViewCallback? = null
-    private var item: ContentItem? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,42 +49,19 @@ class OfficialPlayerActivity : AppCompatActivity() {
             if (custom == null) v.updatePadding(bars.left, bars.top, bars.right, bars.bottom)
             i
         }
-        val url = "https://www.youtube.com/watch?v=$id"
+        val url = YouTubeProvider.watchUrl(id)
         b.back.setOnClickListener { finish() }
         b.open.setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } catch (_: ActivityNotFoundException) { b.open.isEnabled = false }
         }
         b.save.isVisible = false
-        b.save.setOnClickListener { save() }
         b.root.post { b.videoBox.updateLayoutParams { height = b.root.width * 9 / 16 } }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { if (custom != null) leaveFullscreen() else finish() }
         })
         createPlayer(id)
-        lifecycleScope.launch { describe(id, url) }
-    }
-
-    /** Full metadata with the user's API key, otherwise just the public oEmbed title. */
-    private suspend fun describe(id: String, url: String) {
-        val found = try {
-            container.youTube.details(id).item
-        } catch (_: AppError) {
-            try { container.oEmbed(id, url) } catch (_: AppError) { null }
-        }
-        item = found
-        b.title.text = found?.title ?: getString(R.string.youtube_video)
-        b.creator.setTextOrGone(found?.creatorName)
-        b.save.isVisible = found != null
-    }
-
-    private fun save() {
-        val i = item ?: return
-        lifecycleScope.launch {
-            val library = container.library
-            library.addToPlaylist(library.ensureWatchLater(getString(R.string.watch_later)), i)
-            b.save.setText(R.string.saved)
-            b.save.isEnabled = false
-        }
+        b.title.text = intent.getStringExtra(TITLE)?.ifEmpty { null } ?: getString(R.string.youtube_video)
+        b.creator.setTextOrGone(intent.getStringExtra(CREATOR))
     }
 
     @SuppressLint("SetJavaScriptEnabled") // the official IFrame player is JavaScript; no bridge into the app is exposed
@@ -160,6 +133,11 @@ class OfficialPlayerActivity : AppCompatActivity() {
 
     companion object {
         private const val ID = "id"
-        fun start(context: Context, id: String) = context.startActivity(Intent(context, OfficialPlayerActivity::class.java).putExtra(ID, id))
+        private const val TITLE = "title"
+        private const val CREATOR = "creator"
+
+        fun start(context: Context, item: ContentItem) = context.startActivity(
+            Intent(context, OfficialPlayerActivity::class.java).putExtra(ID, item.externalId).putExtra(TITLE, item.title).putExtra(CREATOR, item.creatorName),
+        )
     }
 }

@@ -4,7 +4,6 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yvgroup.viewra.core.data.LibraryRepository
-import com.yvgroup.viewra.core.data.SecretStore
 import com.yvgroup.viewra.core.data.UserSettings
 import com.yvgroup.viewra.core.data.ViewraDatabase
 import com.yvgroup.viewra.core.model.Channel
@@ -83,21 +82,11 @@ class LibraryTest {
         assertNull(library.reaction(item(1).key).first())
     }
 
-    @Test fun oldYouTubeMetadataExpires() = runBlocking {
+    @Test fun historyIsKept() = runBlocking {
         library.recordProgress(item(1, ProviderId.YOUTUBE), 60_000, 600_000)
         library.recordProgress(item(2), 60_000, 600_000)
         time += 31L * 24 * 60 * 60 * 1000
         library.maintain()
-        assertEquals(listOf("Video 2"), library.history(10).first().map { it.item.title })
-    }
-
-    @Test fun secretsRoundTripAndAreNotStoredInClear() {
-        val store = SecretStore(context)
-        store.put("test", "s3cret-value")
-        assertEquals("s3cret-value", store.get("test"))
-        val raw = context.getSharedPreferences("secrets", 0).getString("test", null)!!
-        assertFalse(raw.contains("s3cret"))
-        store.put("test", null)
-        assertNull(store.get("test"))
+        assertEquals(2, library.history(10).first().size)
     }
 }

@@ -243,6 +243,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
             b.errorText.setText(s.error.message())
             b.errorRetry.setText(if (s.error == PlayError.LOCAL_GONE) R.string.choose_again else R.string.retry)
             b.errorOpen.isVisible = item.provider != ProviderId.LOCAL
+            b.errorOpen.setText(if (item.provider == ProviderId.YOUTUBE) R.string.open_official_player else R.string.open_official)
         }
         if (!expanded) return
         b.root.keepScreenOn = s.playing || fullscreen
@@ -312,7 +313,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         errorRetry.setOnClickListener {
             if (playback.state.value.error == PlayError.LOCAL_GONE) activity.pickFile(arrayOf("video/*", "audio/*")) else playback.retry()
         }
-        errorOpen.setOnClickListener { playback.state.value.run { (officialUrl ?: item?.url)?.let { url -> playback.pause(); activity.actions.browse(url) } } }
+        errorOpen.setOnClickListener { playback.state.value.item?.let(activity.actions::openOfficial) }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
                 val d = playback.player.value?.duration ?: return
@@ -506,7 +507,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
                     notifyItemChanged(0, Unit)
                 }
                 launch {
-                    val list = activity.container.content.related(new)
+                    val list = activity.container.content.related(new, try { playback.detailsOf(new) } catch (_: AppError) { null })
                     val atTop = !b.playerList.canScrollVertically(-1)
                     related.submitList(list) {
                         notifyItemChanged(0, Unit)
@@ -525,7 +526,6 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
                 like.setOnClickListener { react(it, true) }
                 dislike.setOnClickListener { react(it, false) }
                 share.setOnClickListener { item?.let(activity.actions::share) }
-                download.setOnClickListener { item?.let(activity.actions::download) }
                 save.setOnClickListener { item?.let(activity.actions::saveTo) }
                 comments.setOnClickListener { item?.let { i -> CommentsSheet.show(activity, i) } }
                 this.follow.setOnClickListener { toggleFollow() }
@@ -560,7 +560,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
             description.isVisible = open
             if (open) description.text = listOfNotNull(
                 d?.description?.trim()?.ifEmpty { null } ?: str(R.string.no_description),
-                d?.category, d?.licence?.let { str(R.string.licence, it) }, if (remote) str(R.string.source_name, activity.container.content.of(i.provider).label.let { l -> if (i.provider == ProviderId.PEERTUBE) i.externalId.substringBefore('/') else l }) else null,
+                d?.category, d?.licence?.let { str(R.string.licence, it) }, if (i.provider == ProviderId.YOUTUBE) str(R.string.source_name, activity.container.content.source.label) else null,
             ).joinToString("\n\n")
             like.isSelected = reaction?.liked == true
             dislike.isSelected = reaction?.liked == false
@@ -569,8 +569,6 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
             like.contentDescription = str(R.string.like)
             dislike.contentDescription = str(R.string.dislike)
             share.isVisible = remote
-            download.isVisible = remote && !i.live
-            download.alpha = if (d != null && d.downloads.isEmpty()) 0.4f else 1f
             save.isSelected = saved
             val channel = i.creatorId.isNotEmpty()
             this.follow.isVisible = channel

@@ -45,7 +45,7 @@ class ShortsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var position = 0
     val pager = Pager<Boolean, ContentItem>(viewModelScope, { it.key }) { following, token ->
-        if (following) Page(c.content.followedFeed(portraitOnly = true).filter { it.durationSec in 1..90 }, null)
+        if (following) Page(c.content.followedFeed(portraitOnly = true), null)
         else c.content.feed(FeedQuery(shortsOnly = true, sort = Sort.NEWEST), token)
     }
 

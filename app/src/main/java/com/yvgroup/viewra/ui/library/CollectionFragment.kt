@@ -51,7 +51,7 @@ class CollectionViewModel(app: Application, saved: SavedStateHandle) : AndroidVi
     val id = saved.get<Long>("id") ?: 0
     val title = saved.get<String>("title")
     private val remote = saved.get<String>("remote").orEmpty()
-    private val provider = saved.get<String>("provider")?.let(ProviderId::valueOf) ?: ProviderId.PEERTUBE
+    private val provider = saved.get<String>("provider")?.let(ProviderId::valueOf) ?: ProviderId.YOUTUBE
 
     /** Network-backed kinds. */
     val pager: Pager<Unit, ContentItem>? = when (kind) {
@@ -60,7 +60,7 @@ class CollectionViewModel(app: Application, saved: SavedStateHandle) : AndroidVi
                 p.items.groupBy { ContentItem.keyOf(it.provider, it.creatorId) }.forEach { (k, v) -> c.library.markSeen(k, v.maxOf { it.publishedAt }) }
             }
         }
-        Collection.REMOTE_PLAYLIST -> Pager(viewModelScope, { it.key }) { _, t -> c.content.of(provider).playlistVideos(remote, t) }
+        Collection.REMOTE_PLAYLIST -> Pager(viewModelScope, { it.key }) { _, t -> c.content.source.playlistVideos(remote, t) }
         else -> null
     }
 
@@ -217,7 +217,7 @@ class CollectionFragment : ScreenFragment(R.layout.fragment_list) {
     }
 
     companion object {
-        fun args(kind: Collection, id: Long = 0, title: String? = null, remote: String? = null, provider: ProviderId = ProviderId.PEERTUBE) =
+        fun args(kind: Collection, id: Long = 0, title: String? = null, remote: String? = null, provider: ProviderId = ProviderId.YOUTUBE) =
             bundleOf("kind" to kind.name, "id" to id, "title" to title, "remote" to remote, "provider" to provider.name)
 
         fun <T> List<T>.moved(from: Int, to: Int): List<T> = toMutableList().apply { add(to, removeAt(from)) }

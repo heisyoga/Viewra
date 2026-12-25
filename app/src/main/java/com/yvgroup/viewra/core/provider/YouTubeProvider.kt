@@ -1,202 +1,357 @@
 package com.yvgroup.viewra.core.provider
 
 import com.yvgroup.viewra.core.model.*
-import com.yvgroup.viewra.core.net.Http
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import org.json.JSONObject
+import com.yvgroup.viewra.core.model.Page
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runInterruptible
+import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.jsoup.parser.Parser
+import org.schabi.newpipe.extractor.Image
+import org.schabi.newpipe.extractor.InfoItem
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.channel.ChannelInfo
+import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo
+import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
+import org.schabi.newpipe.extractor.comments.CommentsInfo
+import org.schabi.newpipe.extractor.comments.CommentsInfoItem
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import org.schabi.newpipe.extractor.exceptions.ExtractionException
+import org.schabi.newpipe.extractor.exceptions.GeographicRestrictionException
+import org.schabi.newpipe.extractor.exceptions.PaidContentException
+import org.schabi.newpipe.extractor.exceptions.PrivateContentException
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
+import org.schabi.newpipe.extractor.feed.FeedInfo
+import org.schabi.newpipe.extractor.kiosk.KioskInfo
+import org.schabi.newpipe.extractor.localization.ContentCountry
+import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
+import org.schabi.newpipe.extractor.stream.StreamInfo
+import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import org.schabi.newpipe.extractor.stream.StreamType
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
+import java.net.URI
 import java.time.Duration
 import java.time.Instant
-import java.time.format.DateTimeParseException
-import java.time.temporal.ChronoUnit
+import java.util.Base64
+import org.schabi.newpipe.extractor.Page as Cursor
 
-/**
- * Official YouTube Data API v3 for metadata; playback always goes through the official IFrame player.
- * Stays off until the user supplies their own API key. No scraping, no stream URLs, no downloads.
- */
+/** YouTube without an account or API key, through NewPipeExtractor (GPL-3.0). Streams play in Viewra's own player. */
 class YouTubeProvider(
-    private val http: Http,
-    private val key: () -> String?,
-    /** Package name and signing certificate, so the key can be restricted to this app in Google Cloud. */
-    private val appIdentity: Map<String, String>,
+    client: OkHttpClient,
     private val region: () -> String,
+    private val language: () -> String,
     private val now: () -> Instant = Instant::now,
-    private val base: HttpUrl = "https://www.googleapis.com/".toHttpUrl(),
 ) : ContentProvider {
 
     override val label = "YouTube"
-    override val capabilities = setOf(Capability.LIVE, Capability.COMMENTS, Capability.CHANNEL_PLAYLISTS)
+    override val capabilities = Capability.entries.toSet() - Capability.DOWNLOAD
+
+    private val downloader = OkHttpDownloader(client)
+    private val yt get() = ServiceList.YouTube
+    /** The extractor needs a comment's own cursor to load its replies. */
+    private val replyCursors = object : LinkedHashMap<String, Cursor>() {
+        override fun removeEldestEntry(eldest: Map.Entry<String, Cursor>) = size > 500
+    }
+
+    // --- lists -----------------------------------------------------------------------------------
+
+    private sealed interface Source {
+        data class Search(val text: String) : Source
+        data class Kiosk(val id: String) : Source
+    }
 
     override suspend fun feed(query: FeedQuery, token: String?): Page<ContentItem> {
-        val plain = query.text.isBlank() && query.date == DateWindow.ANY && query.length == Length.ANY && !query.liveOnly
-        if (plain) return call("videos", token, {
-            addQueryParameter("part", "snippet,contentDetails,statistics")
-            addQueryParameter("chart", "mostPopular")
-            addQueryParameter("regionCode", region())
-            category(query.topic)?.let { addQueryParameter("videoCategoryId", it) }
-        }) { page(it) { v -> item(v, v.getString("id")) } }
-
-        val ids = call("search", token, {
-            addQueryParameter("part", "id")
-            addQueryParameter("type", "video")
-            addQueryParameter("safeSearch", "moderate")
-            addQueryParameter("videoEmbeddable", "true")
-            if (query.text.isNotBlank()) addQueryParameter("q", query.text.trim())
-            category(query.topic)?.let { addQueryParameter("videoCategoryId", it) }
-            addQueryParameter("order", when (query.sort) {
-                Sort.VIEWS, Sort.TRENDING -> "viewCount"
-                Sort.NEWEST -> "date"
-                Sort.LIKES -> "rating"
-                Sort.RELEVANCE -> "relevance"
-            })
-            if (query.date != DateWindow.ANY) addQueryParameter("publishedAfter",
-                now().minus(query.date.days.toLong(), ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS).toString())
-            if (query.length != Length.ANY) addQueryParameter("videoDuration", query.length.name.lowercase())
-            if (query.liveOnly) addQueryParameter("eventType", "live")
-        }) { page(it) { v -> v.getJSONObject("id").str("videoId") } }
-        return Page(videosById(ids.items), ids.next)
+        if (query.shortsOnly) return shorts(token)
+        val page = mixed(sources(query), token)
+        return page.copy(items = filter(page.items, query))
     }
 
-    override suspend fun details(externalId: String): ContentDetails = call("videos", null, {
-        addQueryParameter("part", "snippet,contentDetails,statistics,status")
-        addQueryParameter("id", externalId)
-    }) { o ->
-        val v = o.getJSONArray("items").objects().firstOrNull() ?: throw AppError.NotFound()
-        val stats = v.optJSONObject("statistics") ?: JSONObject()
-        val item = item(v, externalId)
-        ContentDetails(
-            item = item,
-            description = v.getJSONObject("snippet").optString("description"),
-            likes = stats.str("likeCount")?.toLongOrNull(),
-            commentCount = stats.str("commentCount")?.toLongOrNull(),
-            playback = if (v.optJSONObject("status")?.optBoolean("embeddable", true) != false)
-                PlaybackDescriptor.OfficialPlayer(externalId) else PlaybackDescriptor.OfficialLink(item.url),
-        )
+    /** YouTube no longer publishes one "trending" list, so the general feed mixes a few popular ones. */
+    private fun sources(q: FeedQuery): List<Source> {
+        val id = language() in setOf("in", "id")
+        return when {
+            q.text.isNotBlank() -> listOf(Source.Search(q.text.trim()))
+            q.liveOnly -> listOf(Source.Kiosk("live"))
+            else -> when (q.topic) {
+                Topic.ALL -> listOf(Source.Search(if (id) "trending indonesia" else "trending this week"),
+                    Source.Search(if (id) "lagu terbaru" else "new music videos"), Source.Kiosk("trending_gaming"))
+                Topic.MUSIC -> listOf(Source.Search(if (id) "musik populer" else "popular music"))
+                Topic.GAMING -> listOf(Source.Kiosk("trending_gaming"), Source.Search("gameplay"))
+                Topic.LEARNING -> listOf(Source.Search(if (id) "belajar" else "learn"))
+                Topic.SCIENCE -> listOf(Source.Search(if (id) "sains dan teknologi" else "science and technology"))
+                Topic.FILM -> listOf(Source.Search(if (id) "trailer film terbaru" else "new movie trailer"))
+                Topic.ENTERTAINMENT -> listOf(Source.Search(if (id) "hiburan" else "entertainment"))
+                Topic.HOW_TO -> listOf(Source.Search("tutorial"))
+            }
+        }
     }
 
-    override suspend fun channel(id: String): Channel = channels("id", id).firstOrNull() ?: throw AppError.NotFound()
+    /** One page of every source, interleaved. The token holds one cursor per source; a finished source is empty. */
+    private suspend fun mixed(sources: List<Source>, token: String?): Page<ContentItem> = coroutineScope {
+        val cursors = token?.split(',')
+        var failure: AppError? = null
+        val pages = sources.mapIndexed { i, s ->
+            async {
+                if (cursors != null && cursors.getOrNull(i).isNullOrEmpty()) return@async Page<ContentItem>(emptyList(), null)
+                try { load(s, cursors?.get(i)) } catch (e: AppError) { failure = e; null }
+            }
+        }.awaitAll()
+        if (pages.all { it == null || it.items.isEmpty() }) failure?.let { throw it }
+        Page(interleave(pages.map { it?.items.orEmpty() }).distinctBy { it.key },
+            pages.joinToString(",") { it?.next.orEmpty() }.takeIf { t -> t.any { it != ',' } })
+    }
+
+    private suspend fun load(source: Source, token: String?): Page<ContentItem> = when (source) {
+        is Source.Search -> search(source.text, YoutubeSearchQueryHandlerFactory.VIDEOS, token) { (it as? StreamInfoItem)?.let(::item) }
+        is Source.Kiosk -> call {
+            val e = yt.kioskList.getExtractorById(source.id, null)
+            if (token != null) KioskInfo.getMoreItems(yt, e.url, decode(token)).let { p -> page(p.items, p.nextPage) { item(it) } }
+            else {
+                e.fetchPage()
+                KioskInfo.getInfo(e).let { p -> page(p.relatedItems, p.nextPage) { item(it) } }
+            }
+        }
+    }
+
+    /** Short videos are only listed per channel, so take them from the channels that are popular now. */
+    private suspend fun shorts(token: String?): Page<ContentItem> = coroutineScope {
+        val popular = mixed(sources(FeedQuery()), token)
+        val lists = popular.items.map { it.creatorId }.filter { it.isNotEmpty() }.distinct().take(6).map { id ->
+            async { runCatchingApi { channelShorts(id) }.orEmpty().take(8) }
+        }.awaitAll()
+        Page(interleave(lists).distinctBy { it.key }, popular.next)
+    }
+
+    private fun filter(items: List<ContentItem>, q: FeedQuery): List<ContentItem> {
+        val oldest = if (q.date == DateWindow.ANY) 0 else now().minus(Duration.ofDays(q.date.days.toLong())).toEpochMilli()
+        val kept = items.filter { i ->
+            i.publishedAt >= oldest && (!q.liveOnly || i.live) && when (q.length) {
+                Length.ANY -> true
+                Length.SHORT -> i.durationSec in 1..<240
+                Length.MEDIUM -> i.durationSec in 240..1200
+                Length.LONG -> i.durationSec > 1200
+            }
+        }
+        return when (q.sort) {
+            Sort.VIEWS -> kept.sortedByDescending { it.views ?: 0 }
+            Sort.NEWEST -> kept.sortedByDescending { it.publishedAt }
+            else -> kept
+        }
+    }
+
+    override suspend fun searchChannels(text: String, token: String?): Page<Channel> =
+        search(text.trim(), YoutubeSearchQueryHandlerFactory.CHANNELS, token) { c ->
+            (c as? ChannelInfoItem)?.let {
+                Channel(ProviderId.YOUTUBE, channelId(it.url), it.name, it.thumbnails.best(100), followers = it.subscriberCount.known(),
+                    videoCount = it.streamCount.known(), description = it.description.orEmpty(), url = it.url)
+            }
+        }
+
+    private suspend fun <T : Any> search(text: String, kind: String, token: String?, map: (InfoItem) -> T?): Page<T> = call {
+        val q = yt.searchQHFactory.fromQuery(text, listOf(kind), "")
+        if (token == null) SearchInfo.getInfo(yt, q).let { page(it.relatedItems, it.nextPage, map) }
+        else SearchInfo.getMoreItems(yt, q, decode(token)).let { page(it.items, it.nextPage, map) }
+    }
+
+    // --- channels and playlists ------------------------------------------------------------------
+
+    override suspend fun channel(id: String): Channel = call {
+        val c = ChannelInfo.getInfo(yt, "https://www.youtube.com/${channelPath(id)}")
+        Channel(ProviderId.YOUTUBE, id, c.name, c.avatars.best(200), c.banners.best(1000), c.subscriberCount.known(),
+            description = c.description.orEmpty(), url = c.url)
+    }
 
     override suspend fun channelVideos(id: String, sort: Sort, token: String?): Page<ContentItem> =
-        // Every channel's uploads playlist is its id with UC replaced by UU: 1 quota unit instead of search's 100.
-        playlistVideos("UU" + id.drop(2), token).let { p ->
+        channelTab(id, ChannelTabs.VIDEOS, token) { (it as? StreamInfoItem)?.let(::item) }.let { p ->
             if (sort == Sort.NEWEST) p else p.copy(items = p.items.sortedByDescending { it.views ?: 0 })
         }
 
-    override suspend fun channelPlaylists(id: String, token: String?): Page<RemotePlaylist> = call("playlists", token, {
-        addQueryParameter("part", "snippet,contentDetails")
-        addQueryParameter("channelId", id)
-    }) { o ->
-        page(o) { p ->
-            val s = p.getJSONObject("snippet")
-            RemotePlaylist(p.getString("id"), s.getString("title"), thumb(s, "medium"), p.getJSONObject("contentDetails").optInt("itemCount"))
+    override suspend fun channelShorts(id: String): List<ContentItem> =
+        channelTab(id, ChannelTabs.SHORTS, null) { (it as? StreamInfoItem)?.let(::item) }.items
+
+    override suspend fun latest(id: String): ContentItem? = call {
+        FeedInfo.getInfo(yt, "https://www.youtube.com/${channelPath(id)}").relatedItems.map(::item).maxByOrNull { it.publishedAt }
+    }
+
+    override suspend fun channelPlaylists(id: String, token: String?): Page<RemotePlaylist> =
+        channelTab(id, ChannelTabs.PLAYLISTS, token) { p ->
+            (p as? PlaylistInfoItem)?.let {
+                RemotePlaylist(yt.playlistLHFactory.fromUrl(it.url).id, it.name, it.thumbnails.best(320), it.streamCount.coerceAtLeast(0).toInt())
+            }
         }
+
+    private suspend fun <T : Any> channelTab(id: String, tab: String, token: String?, map: (InfoItem) -> T?): Page<T> = call {
+        val h = yt.channelTabLHFactory.fromQuery(channelPath(id), listOf(tab), "")
+        if (token == null) ChannelTabInfo.getInfo(yt, h).let { page(it.relatedItems, it.nextPage, map) }
+        else ChannelTabInfo.getMoreItems(yt, h, decode(token)).let { page(it.items, it.nextPage, map) }
     }
 
-    override suspend fun playlistVideos(id: String, token: String?): Page<ContentItem> {
-        val ids = call("playlistItems", token, {
-            addQueryParameter("part", "contentDetails")
-            addQueryParameter("playlistId", id)
-        }) { page(it) { v -> v.getJSONObject("contentDetails").str("videoId") } }
-        return Page(videosById(ids.items), ids.next)
+    override suspend fun playlistVideos(id: String, token: String?): Page<ContentItem> = call {
+        val url = "https://www.youtube.com/playlist?list=$id"
+        if (token == null) PlaylistInfo.getInfo(yt, url).let { p -> page(p.relatedItems, p.nextPage) { item(it) } }
+        else PlaylistInfo.getMoreItems(yt, url, decode(token)).let { p -> page(p.items, p.nextPage) { item(it) } }
     }
 
-    override suspend fun searchChannels(text: String, token: String?): Page<Channel> {
-        val ids = call("search", token, {
-            addQueryParameter("part", "id")
-            addQueryParameter("type", "channel")
-            addQueryParameter("q", text.trim())
-        }) { page(it) { v -> v.getJSONObject("id").str("channelId") } }
-        if (ids.items.isEmpty()) return Page(emptyList(), null)
-        return Page(channels("id", ids.items.joinToString(",")), ids.next)
-    }
+    // --- one video -------------------------------------------------------------------------------
 
-    override suspend fun comments(externalId: String, token: String?): Page<Comment> = call("commentThreads", token, {
-        addQueryParameter("part", "snippet")
-        addQueryParameter("videoId", externalId)
-        addQueryParameter("order", "relevance")
-    }) { o ->
-        page(o) { t ->
-            val s = t.getJSONObject("snippet")
-            comment(s.getJSONObject("topLevelComment"), s.optInt("totalReplyCount"), false)
-        }
-    }
-
-    override suspend fun replies(externalId: String, commentId: String): List<Comment> = call("comments", null, {
-        addQueryParameter("part", "snippet")
-        addQueryParameter("parentId", commentId)
-    }) { o -> page(o) { comment(it, 0, true) }.items }
-
-    private suspend fun <T> call(path: String, token: String?, query: HttpUrl.Builder.() -> Unit, map: (JSONObject) -> T): T {
-        val apiKey = key() ?: throw AppError.NeedsSetup()
-        val url = base.newBuilder().addPathSegments("youtube/v3/$path").apply(query)
-            .addQueryParameter("maxResults", "20")
-            .apply { token?.let { addQueryParameter("pageToken", it) } }.build()
-        // Sent as a header so the key never ends up in URLs, caches or logs.
-        return http.json(url, appIdentity + ("X-Goog-Api-Key" to apiKey), map)
-    }
-
-    private suspend fun videosById(ids: List<String>): List<ContentItem> {
-        if (ids.isEmpty()) return emptyList()
-        return call("videos", null, {
-            addQueryParameter("part", "snippet,contentDetails,statistics")
-            addQueryParameter("id", ids.joinToString(","))
-        }) { page(it) { v -> item(v, v.getString("id")) }.items }
-    }
-
-    private suspend fun channels(filter: String, value: String) = call("channels", null, {
-        addQueryParameter("part", "snippet,statistics,brandingSettings")
-        addQueryParameter(filter, value)
-    }) { o ->
-        page(o) { c ->
-            val s = c.getJSONObject("snippet")
-            val st = c.optJSONObject("statistics") ?: JSONObject()
-            Channel(
-                ProviderId.YOUTUBE, c.getString("id"), s.getString("title"), thumb(s, "medium"),
-                c.optJSONObject("brandingSettings")?.optJSONObject("image")?.str("bannerExternalUrl")?.plus("=w1060"),
-                st.str("subscriberCount")?.toLongOrNull().takeUnless { st.optBoolean("hiddenSubscriberCount") },
-                st.str("videoCount")?.toLongOrNull(), s.optString("description"), "https://www.youtube.com/channel/${c.getString("id")}",
-            )
-        }.items
-    }
-
-    private fun <T> page(o: JSONObject, map: (JSONObject) -> T?) =
-        Page(o.optJSONArray("items")?.objects().orEmpty().mapNotNull(map), o.str("nextPageToken"))
-
-    private fun item(v: JSONObject, id: String): ContentItem {
-        val s = v.getJSONObject("snippet")
-        return ContentItem(
-            key = ContentItem.keyOf(ProviderId.YOUTUBE, id), provider = ProviderId.YOUTUBE, externalId = id,
-            title = s.getString("title"), creatorId = s.optString("channelId"), creatorName = s.optString("channelTitle"),
-            thumb = thumb(s, "medium"), thumbLarge = thumb(s, "standard") ?: thumb(s, "high"),
-            durationSec = seconds(v.optJSONObject("contentDetails")?.str("duration")),
-            views = v.optJSONObject("statistics")?.str("viewCount")?.toLongOrNull(),
-            publishedAt = s.str("publishedAt").toMillis(),
-            live = s.optString("liveBroadcastContent") == "live",
-            url = "https://www.youtube.com/watch?v=$id",
+    override suspend fun details(externalId: String): ContentDetails = call {
+        val v = StreamInfo.getInfo(yt, watchUrl(externalId))
+        val live = v.streamType == StreamType.LIVE_STREAM || v.streamType == StreamType.AUDIO_LIVE_STREAM
+        val item = ContentItem(
+            key = ContentItem.keyOf(ProviderId.YOUTUBE, externalId), provider = ProviderId.YOUTUBE, externalId = externalId,
+            title = v.name, creatorId = channelId(v.uploaderUrl), creatorName = v.uploaderName.orEmpty(), creatorAvatar = v.uploaderAvatars.best(80),
+            thumb = v.thumbnails.best(320), thumbLarge = v.thumbnails.best(640), durationSec = v.duration.coerceAtLeast(0),
+            views = v.viewCount.known(), publishedAt = v.uploadDate?.instant?.toEpochMilli() ?: 0, live = live,
+            portrait = v.isShortFormContent, url = watchUrl(externalId),
+        )
+        val hls = v.hlsUrl?.takeIf { it.isHttps() }
+        val files = v.videoStreams.filter { it.isUrl && it.content.isHttps() }
+            .map { StreamFile(it.resolution.takeWhile(Char::isDigit).toIntOrNull() ?: 0, it.fps, it.content, 0) }
+        val captions = v.subtitles.filter { it.isUrl && it.content.isHttps() }
+            .map { CaptionTrack(it.languageTag, it.displayLanguageName + if (it.isAutoGenerated) " (auto)" else "", it.content) }
+        ContentDetails(
+            item = item, description = plain(v.description?.content.orEmpty()), likes = v.likeCount.known(),
+            licence = v.licence?.ifEmpty { null }, category = v.category?.ifEmpty { null },
+            playback = if (hls != null || files.isNotEmpty()) PlaybackDescriptor.Native(hls, files, captions) else PlaybackDescriptor.OfficialLink(item.url),
+            related = v.relatedItems.orEmpty().mapNotNull { (it as? StreamInfoItem)?.let(::item) },
         )
     }
 
-    private fun comment(c: JSONObject, replies: Int, reply: Boolean): Comment {
-        val s = c.getJSONObject("snippet")
-        return Comment(c.getString("id"), s.optString("authorDisplayName"), s.str("authorProfileImageUrl"),
-            s.optString("textDisplay"), s.str("publishedAt").toMillis(), replies, reply)
+    override suspend fun comments(externalId: String, token: String?): Page<Comment> = call {
+        val url = watchUrl(externalId)
+        if (token != null) CommentsInfo.getMoreItems(yt, url, decode(token)).let { p -> page(p.items, p.nextPage) { comment(it, false) } }
+        else CommentsInfo.getInfo(yt, url).let { p ->
+            if (p.isCommentsDisabled) Page(emptyList(), null) else page(p.relatedItems, p.nextPage) { comment(it, false) }
+        }
     }
 
-    private fun thumb(snippet: JSONObject, size: String) =
-        snippet.optJSONObject("thumbnails")?.optJSONObject(size)?.str("url")
+    override suspend fun replies(externalId: String, commentId: String): List<Comment> = call {
+        val cursor = synchronized(replyCursors) { replyCursors[commentId] } ?: return@call emptyList()
+        CommentsInfo.getMoreItems(yt, watchUrl(externalId), cursor).items.map { comment(it, true) }
+    }
 
-    private fun seconds(iso: String?) = try {
-        iso?.let { Duration.parse(it).seconds } ?: 0
-    } catch (_: DateTimeParseException) { 0 }
+    private fun comment(c: CommentsInfoItem, reply: Boolean): Comment {
+        c.replies?.let { synchronized(replyCursors) { replyCursors[c.commentId] = it } }
+        return Comment(c.commentId, c.uploaderName.orEmpty(), c.uploaderAvatars.best(80), c.commentText?.content.orEmpty(),
+            c.uploadDate?.instant?.toEpochMilli() ?: 0, if (c.replies == null) 0 else c.replyCount.coerceAtLeast(1), reply)
+    }
 
-    private fun category(topic: Topic) = when (topic) {
-        Topic.ALL -> null
-        Topic.MUSIC -> "10"
-        Topic.GAMING -> "20"
-        Topic.LEARNING -> "27"
-        Topic.SCIENCE -> "28"
-        Topic.FILM -> "1"
-        Topic.ENTERTAINMENT -> "24"
-        Topic.HOW_TO -> "26"
+    private fun item(s: StreamInfoItem): ContentItem {
+        val id = yt.streamLHFactory.fromUrl(s.url).id
+        return ContentItem(
+            key = ContentItem.keyOf(ProviderId.YOUTUBE, id), provider = ProviderId.YOUTUBE, externalId = id, title = s.name,
+            creatorId = channelId(s.uploaderUrl), creatorName = s.uploaderName.orEmpty(), creatorAvatar = s.uploaderAvatars.best(80),
+            thumb = s.thumbnails.best(320), thumbLarge = s.thumbnails.best(640), durationSec = s.duration.coerceAtLeast(0),
+            views = s.viewCount.known(), publishedAt = s.uploadDate?.instant?.toEpochMilli() ?: 0,
+            live = s.streamType == StreamType.LIVE_STREAM, portrait = s.isShortFormContent, url = watchUrl(id),
+        )
+    }
+
+    private fun <S, T : Any> page(items: List<S>, next: Cursor?, map: (S) -> T?) =
+        Page(items.mapNotNull(map), next?.takeIf { Cursor.isValid(it) }?.let(::encode))
+
+    private suspend fun <T> call(block: () -> T): T = runInterruptible(Dispatchers.IO) {
+        NewPipe.init(downloader, Localization("en", "GB"), ContentCountry(region()))
+        try {
+            block()
+        } catch (e: Exception) {
+            throw classify(e)
+        }
+    }
+
+    companion object {
+        fun watchUrl(id: String) = "https://www.youtube.com/watch?v=$id"
+
+        /** Any failure to read YouTube's pages is a service error; being asked to prove we are human is a rate limit. */
+        internal fun classify(e: Exception): AppError = when (e) {
+            is AppError -> e
+            is IOException -> AppError.Offline(e)
+            is ReCaptchaException, is SignInConfirmNotBotException -> AppError.RateLimited()
+            is PrivateContentException, is AgeRestrictedContentException, is GeographicRestrictionException, is PaidContentException -> AppError.Denied()
+            is ContentNotAvailableException -> AppError.NotFound()
+            else -> AppError.Service(e)
+        }
+
+        /** `UC…` ids stay bare; handles and old custom names keep the path YouTube uses for them. */
+        internal fun channelId(url: String?): String {
+            val path = try { URI(url.orEmpty()).path.orEmpty().trim('/').split('/') } catch (_: java.net.URISyntaxException) { return "" }
+            return when (path[0]) {
+                "channel" -> path.getOrNull(1).orEmpty()
+                "user", "c" -> path.take(2).joinToString("/")
+                else -> path[0]
+            }
+        }
+
+        internal fun channelPath(id: String) = if (id.startsWith("UC") && '/' !in id) "channel/$id" else id
+
+        internal fun plain(html: String) =
+            Parser.unescapeEntities(html.replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n").replace(Regex("<[^>]*>"), ""), false)
+
+        internal fun <T> interleave(lists: List<List<T>>): List<T> =
+            (0 until (lists.maxOfOrNull { it.size } ?: 0)).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }
+
+        /** Cursors never leave the app's memory, so plain Java serialization is safe here. */
+        internal fun encode(c: Cursor): String = ByteArrayOutputStream().also { o -> ObjectOutputStream(o).use { it.writeObject(c) } }
+            .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it.toByteArray()) }
+
+        internal fun decode(token: String): Cursor =
+            ObjectInputStream(ByteArrayInputStream(Base64.getUrlDecoder().decode(token))).use { it.readObject() as Cursor }
+
+        private fun Long.known() = takeIf { it >= 0 }
+
+        /** The smallest image that is still at least [width] wide. */
+        private fun List<Image>.best(width: Int): String? = filter { it.url.isHttps() }.let { all ->
+            (all.filter { it.width >= width }.minByOrNull { it.width } ?: all.maxByOrNull { it.width })?.url
+        }
     }
 }
+
+/** Runs the extractor's requests on the app's own HTTP client, so TLS rules, timeouts and the cache still apply. */
+private class OkHttpDownloader(client: OkHttpClient) : Downloader() {
+    // Without the app's User-Agent interceptor: YouTube serves these pages to browsers.
+    private val client = client.newBuilder().apply { interceptors().clear() }.build()
+
+    @Throws(IOException::class, ExtractionException::class)
+    override fun execute(request: Request): Response {
+        val body = request.dataToSend()?.toRequestBody()
+        val b = okhttp3.Request.Builder().url(request.url()).method(request.httpMethod(), body).header("User-Agent", BROWSER)
+        for ((name, values) in request.headers()) {
+            b.removeHeader(name)
+            values.forEach { b.addHeader(name, it) }
+        }
+        client.newCall(b.build()).execute().use { r ->
+            if (r.code == 429) throw ReCaptchaException("Too many requests", request.url())
+            val source = r.body.source()
+            if (source.request(MAX_BODY + 1)) throw IOException("Response too large")
+            return Response(r.code, r.message, r.headers.toMultimap(), source.readUtf8(), r.request.url.toString())
+        }
+    }
+
+    private companion object {
+        const val BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+        const val MAX_BODY = 12L * 1024 * 1024
+    }
+}
+
+internal fun String.isHttps() = startsWith("https://")
+
+/** For optional extras: an API failure means "none", cancellation still propagates. */
+internal inline fun <T> runCatchingApi(block: () -> T): T? = try { block() } catch (_: AppError) { null }

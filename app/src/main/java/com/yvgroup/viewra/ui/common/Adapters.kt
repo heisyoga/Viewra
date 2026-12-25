@@ -110,7 +110,7 @@ class ChannelAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) = ItemChannelBinding.bind(holder.itemView).run {
         val ch = getItem(position)
         name.text = ch.name
-        meta.text = Format.channel(root.context, ch)
+        meta.setTextOrGone(Format.channel(root.context, ch))
         avatar.avatar(ch.avatar, ch.name)
         follow.bindFollow(ch.key in followed, ch.name)
     }
@@ -329,6 +329,8 @@ fun RecyclerView.stack(vararg adapters: RecyclerView.Adapter<out RecyclerView.Vi
 fun RecyclerView.onNearEnd(threshold: Int = 6, block: () -> Unit) = addOnScrollListener(object : RecyclerView.OnScrollListener() {
     override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
         val lm = rv.layoutManager as LinearLayoutManager
-        if (dy >= 0 && lm.findLastVisibleItemPosition() >= lm.itemCount - threshold) rv.post(block)
+        fun near() = lm.findLastVisibleItemPosition() >= lm.itemCount - threshold
+        // Checked again after layout: while new rows are being inserted the end only looks near.
+        if (dy >= 0 && near()) rv.post { if (near()) block() }
     }
 })

@@ -3,3 +3,5 @@ HSPLcom/yvgroup/viewra/**->**(**)**
 Lcom/yvgroup/viewra/ViewraApp;
 Lcom/yvgroup/viewra/AppContainer;
 Lcom/yvgroup/viewra/MainActivity;
+HSPLorg/schabi/newpipe/extractor/**->**(**)**
+HSPLcom/grack/nanojson/**->**(**)**

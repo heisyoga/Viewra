@@ -19,6 +19,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Only NewPipeExtractor and its JSON parser come from here.
+        maven("https://jitpack.io") { content { includeGroupByRegex("(?i)com\\.github\\.teamnewpipe.*") } }
     }
 }
 

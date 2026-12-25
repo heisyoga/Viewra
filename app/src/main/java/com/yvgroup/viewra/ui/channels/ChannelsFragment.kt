@@ -39,14 +39,10 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var typing: Job? = null
     val pager = Pager<String, Channel>(viewModelScope, { it.key }) { q, token ->
-        if (q.isBlank()) Page(c.content.suggestedChannels(), null) else c.content.active.searchChannels(q, token)
+        if (q.isBlank()) Page(c.content.suggestedChannels(), null) else c.content.source.searchChannels(q, token)
     }
 
-    init {
-        viewModelScope.launch {
-            c.settings.sourceChanges.collect { pager.load(text) }
-        }
-    }
+    init { pager.load(text) }
 
     fun type(value: String) {
         if (value.trim() == text) return

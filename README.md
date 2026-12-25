@@ -17,15 +17,15 @@
 
 # Viewra
 
-Putar video dan musik dari PeerTube, tautan YouTube, dan file di ponsel Anda, dalam satu aplikasi native yang ringan.
+Putar video dan musik dari YouTube, serta file di ponsel Anda, dalam satu aplikasi native yang ringan.
 
-**Ketersediaan** Android 10+ · Versi 0.1.0-alpha · Bahasa Indonesia, Inggris
+**Ketersediaan** Android 10+ · Versi 0.2.0-alpha · Bahasa Indonesia, Inggris
 
 ![Tiga layar Viewra: channel, beranda, dan pemutar](docs/images/hero.jpg)
 
 ## Ikhtisar
 
-Viewra menampilkan video dari server PeerTube yang Anda pilih, lalu memutarnya dengan pemutar native. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Tidak ada iklan, ID iklan, atau analitik.
+Viewra menampilkan video YouTube tanpa login atau kunci API, lalu memutarnya dengan pemutar native. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Viewra tidak menambahkan iklan, ID iklan, atau analitik.
 
 > [!IMPORTANT]
 > Ini versi alfa. Viewra baru diuji di emulator Android 17, belum di ponsel nyata. Lihat [status fitur](docs/STATUS-FR.md) sebelum mengandalkannya.
@@ -34,7 +34,7 @@ Viewra menampilkan video dari server PeerTube yang Anda pilih, lalu memutarnya d
 
 <table>
 <tr>
-<td align="center" width="33%"><img src="docs/images/home.webp" alt="Feed dari sumber pilihan Anda" width="240"><br><b>Beranda</b><br><sub>Feed dari sumber pilihan Anda</sub></td>
+<td align="center" width="33%"><img src="docs/images/home.webp" alt="Feed video YouTube" width="240"><br><b>Beranda</b><br><sub>Feed video YouTube</sub></td>
 <td align="center" width="33%"><img src="docs/images/player.webp" alt="Kualitas, kecepatan, dan komentar" width="240"><br><b>Pemutar</b><br><sub>Kualitas, kecepatan, dan komentar</sub></td>
 <td align="center" width="33%"><img src="docs/images/explore.webp" alt="Cari dan saring menurut topik" width="240"><br><b>Jelajah</b><br><sub>Cari dan saring menurut topik</sub></td>
 </tr>
@@ -87,20 +87,19 @@ cd Viewra && ./gradlew :app:installDebug
 | Topik | Yang bisa dilakukan |
 | --- | --- |
 | Playlist | Buat, ubah, dan urutkan di perangkat |
-| Unduhan | Simpan untuk offline jika pemilik video mengizinkan |
 | File lokal | Buka video dan audio lewat pemilih file sistem |
 
 ### Sumber konten
 
 | Sumber | Cara kerja |
 | --- | --- |
-| PeerTube | Bawaan `tilvids.com`. Ganti di **Pengaturan > Sumber**. |
-| YouTube | Tautan dibuka di pemutar resmi YouTube, termasuk iklan dan batasannya. Feed dan pencarian memerlukan kunci Data API v3 Anda sendiri. |
+| YouTube | Otomatis, tanpa pengaturan. Data diambil lewat [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), bukan API resmi. Jika YouTube menolak, Viewra menawarkan pemutar resmi YouTube. |
+| File lokal | Dibuka lewat pemilih file sistem. |
 
 ### Privasi dan keamanan
 
 - Semua koneksi memakai HTTPS.
-- Kunci API disimpan terenkripsi dengan Android Keystore.
+- Permintaan video dikirim langsung ke YouTube, jadi YouTube tetap melihat alamat IP Anda.
 - Viewra tidak meminta akses ke seluruh penyimpanan, lokasi, kontak, atau overlay layar.
 - Log crash mati secara bawaan. Jika dinyalakan, log tetap di perangkat.
 
@@ -108,13 +107,15 @@ cd Viewra && ./gradlew :app:installDebug
 
 - Belum ada login akun. Untuk menulis komentar, Viewra membuka halaman resmi video.
 - Live chat hanya tersedia di halaman resmi.
+- Video YouTube tidak bisa diunduh.
+- YouTube kadang menolak permintaan atau mengubah layanannya. Pemutaran bisa gagal sampai Viewra diperbarui.
 - Angka performa di ponsel nyata belum diukur.
 
 ## Dibuat dengan
 
 <img alt="Kotlin, Android Studio, Gradle, SQLite, GitHub Actions" src="https://skillicons.dev/icons?i=kotlin,androidstudio,gradle,sqlite,githubactions">
 
-<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="PeerTube API v1" src="https://img.shields.io/badge/PeerTube-API_v1-F1680D?style=flat-square&logo=peertube&logoColor=white"> <img alt="YouTube IFrame" src="https://img.shields.io/badge/YouTube-IFrame-FF0000?style=flat-square&logo=youtube&logoColor=white">
+<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="NewPipeExtractor 0.27.2" src="https://img.shields.io/badge/NewPipeExtractor-0.27.2-CD201F?style=flat-square"> <img alt="YouTube IFrame" src="https://img.shields.io/badge/YouTube-IFrame-FF0000?style=flat-square&logo=youtube&logoColor=white">
 
 ## Lihat Juga
 
@@ -126,8 +127,8 @@ cd Viewra && ./gradlew :app:installDebug
 
 ### Lisensi dan atribusi
 
-Repo ini belum memiliki lisensi sumber terbuka, jadi hak cipta tetap pada pemiliknya. Lisensi pustaka pihak ketiga tersedia di **Pengaturan > Lisensi open source**.
+Viewra berlisensi [GPL-3.0](LICENSE), sama seperti NewPipeExtractor yang dipakainya. Lisensi pustaka pihak ketiga tersedia di **Pengaturan > Lisensi open source**.
 
-Video dan thumbnail pada gambar berasal dari [Blender Studio dan Blender Foundation](https://video.blender.org) dan tetap milik pembuatnya. Viewra tidak berafiliasi dengan Blender, PeerTube, YouTube, atau Google.
+Video dan thumbnail pada gambar berasal dari [Blender Studio dan Blender Foundation](https://video.blender.org) dan tetap milik pembuatnya. Viewra tidak berafiliasi dengan Blender, NewPipe, YouTube, atau Google.
 
 <img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=90&section=footer">

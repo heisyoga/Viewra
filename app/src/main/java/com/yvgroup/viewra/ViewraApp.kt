@@ -2,7 +2,6 @@ package com.yvgroup.viewra
 
 import android.app.Application
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.StrictMode
 import android.telephony.TelephonyManager
 import androidx.appcompat.app.AppCompatDelegate
@@ -21,13 +20,9 @@ import com.yvgroup.viewra.core.data.CrashLog
 import com.yvgroup.viewra.core.data.Diagnostics
 import com.yvgroup.viewra.core.data.LibraryRepository
 import com.yvgroup.viewra.core.data.Profile
-import com.yvgroup.viewra.core.data.SecretStore
 import com.yvgroup.viewra.core.data.SettingsRepository
 import com.yvgroup.viewra.core.data.StartupPrefs
 import com.yvgroup.viewra.core.data.ViewraDatabase
-import com.yvgroup.viewra.core.model.ContentItem
-import com.yvgroup.viewra.core.model.ProviderId
-import com.yvgroup.viewra.core.net.Http
 import com.yvgroup.viewra.core.playback.Downloads
 import com.yvgroup.viewra.core.playback.PlaybackCoordinator
 import com.yvgroup.viewra.core.provider.ContentRepository
@@ -42,10 +37,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Cache
 import okhttp3.ConnectionSpec
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import java.io.File
-import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -93,7 +86,6 @@ class ViewraApp : Application(), SingletonImageLoader.Factory {
 class AppContainer(private val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val settings = SettingsRepository(app, scope)
-    val secrets by lazy { SecretStore(app) }
     val crashLog = CrashLog(app) { settings.state.value.diagnostics != Diagnostics.OFF }
     private val database by lazy { ViewraDatabase.create(app) }
     val library by lazy { LibraryRepository(database.library(), { settings.state.value }, scope) }
@@ -116,25 +108,16 @@ class AppContainer(private val app: Application) {
             }
             .build()
     }
-    private val http by lazy { Http(client) }
 
-    val youTube by lazy {
-        YouTubeProvider(http, { secrets.get(SecretStore.YOUTUBE_KEY) }, appIdentity(), {
+    private val youTube by lazy {
+        YouTubeProvider(client, {
             app.getSystemService<TelephonyManager>()?.networkCountryIso?.uppercase(Locale.ROOT)?.takeIf { it.length == 2 }
                 ?: Locale.getDefault().country.takeIf { it.length == 2 } ?: "ID"
-        })
+        }, { app.resources.configuration.locales[0].language })
     }
-    val content by lazy { ContentRepository(http, { settings.state.value }, library, youTube) }
+    val content by lazy { ContentRepository({ settings.state.value }, library, youTube) }
     val playback by lazy { PlaybackCoordinator(app, scope, content, library, settings) }
     val downloads by lazy { Downloads(app, library) }
-
-    /** Title and author of a YouTube link through the public oEmbed endpoint; needs no key. */
-    suspend fun oEmbed(id: String, url: String): ContentItem = http.json(
-        "https://www.youtube.com/oembed".toHttpUrl().newBuilder().addQueryParameter("format", "json").addQueryParameter("url", url).build(),
-    ) {
-        ContentItem(ContentItem.keyOf(ProviderId.YOUTUBE, id), ProviderId.YOUTUBE, id, it.getString("title"),
-            creatorName = it.optString("author_name"), thumb = "https://i.ytimg.com/vi/$id/mqdefault.jpg", url = url)
-    }
 
     /** Images and API responses only; favourites, playlists, history and downloads are untouched. */
     suspend fun clearCache() = withContext(Dispatchers.IO) {
@@ -146,12 +129,6 @@ class AppContainer(private val app: Application) {
         (SingletonImageLoader.get(app).diskCache?.size ?: 0) + (client.cache?.size() ?: 0)
     }
 
-    private fun appIdentity(): Map<String, String> {
-        val info = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-        val cert = info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray() ?: return emptyMap()
-        val sha1 = MessageDigest.getInstance("SHA-1").digest(cert).joinToString("") { "%02X".format(it) }
-        return mapOf("X-Android-Package" to app.packageName, "X-Android-Cert" to sha1)
-    }
 }
 
 val Context.container: AppContainer get() = (applicationContext as ViewraApp).container

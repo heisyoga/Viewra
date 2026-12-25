@@ -1,3 +1,6 @@
+Viewra is free software under the GNU General Public License 3.0, with no warranty.
+Source code: https://github.com/heisyoga/Viewra
+
 Viewra uses these open-source components:
 
 Apache License 2.0
@@ -10,6 +13,14 @@ Apache License 2.0
 
 Licence text: https://www.apache.org/licenses/LICENSE-2.0
 
-Content comes from the PeerTube server you choose, through its public API. Videos belong to their publishers; each video shows its licence when one is given.
+GNU General Public License 3.0
+- NewPipeExtractor, by Team NewPipe: https://github.com/TeamNewPipe/NewPipeExtractor
 
-YouTube is a trademark of Google LLC. Viewra is independent and is not affiliated with YouTube, PeerTube or GoTube.
+Licence text: https://www.gnu.org/licenses/gpl-3.0.html
+
+Other licences
+- Rhino (Mozilla Public License 2.0), jsoup (MIT), Protocol Buffers (BSD 3-Clause), nanojson (MIT / Apache 2.0), desugar_jdk_libs (GPL 2.0 with Classpath Exception)
+
+Videos come from YouTube and belong to their publishers.
+
+YouTube is a trademark of Google LLC. Viewra is independent and is not affiliated with YouTube, NewPipe or GoTube.

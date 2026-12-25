@@ -21,13 +21,10 @@ import com.yvgroup.viewra.core.UpdatesJob
 import com.yvgroup.viewra.core.data.Diagnostics
 import com.yvgroup.viewra.core.data.HdrMode
 import com.yvgroup.viewra.core.data.Profile
-import com.yvgroup.viewra.core.data.SecretStore
 import com.yvgroup.viewra.core.data.ThemeMode
 import com.yvgroup.viewra.core.data.UserSettings
 import com.yvgroup.viewra.core.model.ProviderId
-import com.yvgroup.viewra.core.net.Links
 import com.yvgroup.viewra.core.playback.QualityPolicy
-import com.yvgroup.viewra.core.provider.PeerTubeProvider
 import com.yvgroup.viewra.databinding.FragmentListBinding
 import com.yvgroup.viewra.ui.common.Option
 import com.yvgroup.viewra.ui.common.Row
@@ -60,14 +57,14 @@ class SettingsFragment : ScreenFragment(R.layout.fragment_list) {
         b.list.adapter = rows
         b.list.itemAnimator = null
         combine(app.settings.flow, revision, library.blocked, ::Triple).collectHere { (s, _, blocked) ->
-            rows.submitList(build(s, app.cacheSize(), app.secrets.get(SecretStore.YOUTUBE_KEY) != null, blocked.size))
+            rows.submitList(build(s, app.cacheSize(), blocked.size))
         }
     }
 
     private fun update(change: (UserSettings) -> UserSettings) { viewLifecycleOwner.lifecycleScope.launch { app.settings.update(change) } }
     private fun launchHere(block: suspend () -> Unit) { viewLifecycleOwner.lifecycleScope.launch { block() } }
 
-    private fun build(s: UserSettings, cache: Long, hasKey: Boolean, blocked: Int): List<Row> = buildList {
+    private fun build(s: UserSettings, cache: Long, blocked: Int): List<Row> = buildList {
         handlers.clear()
         fun section(title: Int) { add(Row.Section(getString(title))) }
         fun row(title: Int, icon: Int, value: String? = null, subtitle: Int = 0, destructive: Boolean = false, chevron: Boolean = true, onClick: () -> Unit) {
@@ -113,10 +110,6 @@ class SettingsFragment : ScreenFragment(R.layout.fragment_list) {
         toggle(R.string.gestures, R.drawable.ic_filter, s.gestures, R.string.gestures_detail) { on -> update { it.copy(gestures = on) } }
         toggle(R.string.skip_silence, R.drawable.ic_pitch, s.skipSilence) { on -> update { it.copy(skipSilence = on) } }
 
-        section(R.string.content_source)
-        row(R.string.source, R.drawable.ic_globe, if (s.source == ProviderId.YOUTUBE) "YouTube" else s.instance) { chooseSource(s, hasKey) }
-        row(R.string.youtube_key, R.drawable.ic_lock, getString(if (hasKey) R.string.stored else R.string.not_set), R.string.youtube_key_detail) { editKey(hasKey, s) }
-
         section(R.string.notifications)
         toggle(R.string.updates_notify, R.drawable.ic_bell, s.updates, R.string.updates_notify_detail) { on ->
             when {
@@ -159,37 +152,6 @@ class SettingsFragment : ScreenFragment(R.layout.fragment_list) {
 
     private fun text(title: Int, body: String) {
         MaterialAlertDialogBuilder(requireContext()).setTitle(title).setMessage(body).setPositiveButton(R.string.done, null).show()
-    }
-
-    private fun chooseSource(s: UserSettings, hasKey: Boolean) {
-        Sheets.show(requireContext(), getString(R.string.source)) {
-            val hosts = (PeerTubeProvider.PRESETS + s.instance).distinct()
-            hosts.map { h ->
-                Option(h, R.drawable.ic_globe, "PeerTube", selected = s.source == ProviderId.PEERTUBE && s.instance == h) { update { it.copy(source = ProviderId.PEERTUBE, instance = h) } }
-            } + Option(getString(R.string.other_instance), R.drawable.ic_plus) {
-                Sheets.input(requireContext(), R.string.other_instance, R.string.instance_hint, validate = { if (Links.cleanHost(it) == null) R.string.instance_invalid else 0 }) { v ->
-                    Links.cleanHost(v)?.let { h -> update { it.copy(source = ProviderId.PEERTUBE, instance = h) } }
-                }
-            } + Option("YouTube", R.drawable.ic_play, getString(if (hasKey) R.string.youtube_official else R.string.youtube_needs_key), selected = s.source == ProviderId.YOUTUBE) {
-                if (hasKey) update { it.copy(source = ProviderId.YOUTUBE) } else editKey(false, s)
-            }
-        }
-    }
-
-    private fun editKey(hasKey: Boolean, s: UserSettings) {
-        if (hasKey) {
-            Sheets.confirm(requireContext(), R.string.youtube_key, R.string.youtube_key_remove, R.string.delete) {
-                app.secrets.put(SecretStore.YOUTUBE_KEY, null)
-                if (s.source == ProviderId.YOUTUBE) update { it.copy(source = ProviderId.PEERTUBE) }
-                revision.value++
-            }
-        } else {
-            Sheets.input(requireContext(), R.string.youtube_key, R.string.youtube_key_hint, validate = { if (Regex("[A-Za-z0-9_-]{30,60}").matches(it.trim())) 0 else R.string.key_invalid }) {
-                app.secrets.put(SecretStore.YOUTUBE_KEY, it.trim())
-                revision.value++
-                main.message(R.string.key_stored)
-            }
-        }
     }
 
     private fun showBlocked() {

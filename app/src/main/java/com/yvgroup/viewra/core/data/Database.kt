@@ -180,7 +180,6 @@ interface LibraryDao {
     @Query("""DELETE FROM content WHERE `key` NOT IN (SELECT contentKey FROM history) AND `key` NOT IN (SELECT contentKey FROM playlist_item)
         AND `key` NOT IN (SELECT contentKey FROM reaction) AND `key` NOT IN (SELECT contentKey FROM offline)""")
     suspend fun deleteOrphans()
-    @Query("DELETE FROM history WHERE lastPlayedAt < :before AND contentKey LIKE 'YOUTUBE|%'") suspend fun expireYouTubeHistory(before: Long)
 }
 
 @Database(

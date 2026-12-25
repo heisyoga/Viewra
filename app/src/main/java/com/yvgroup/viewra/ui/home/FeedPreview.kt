@@ -61,11 +61,11 @@ class FeedPreview(owner: LifecycleOwner, private val list: RecyclerView, private
         pending = scope.launch {
             delay(800)
             val (item, box) = target() ?: return@launch
-            val files = try {
-                (app.playback.detailsOf(item).playback as? PlaybackDescriptor.Native)?.files
+            val native = try {
+                (app.playback.detailsOf(item).playback as? PlaybackDescriptor.Native)
             } catch (_: AppError) { null }
-            val file = files?.let { QualityPolicy.pick(it, 360, 30) } ?: return@launch
-            if (allowed && box.isAttachedToWindow) start(box, file.url)
+            val url = native?.run { hlsUrl ?: QualityPolicy.pick(files, 360, 30)?.url } ?: return@launch
+            if (allowed && box.isAttachedToWindow) start(box, url)
         }
     }
 
@@ -76,7 +76,7 @@ class FeedPreview(owner: LifecycleOwner, private val list: RecyclerView, private
             val box = h.itemView.findViewById<ViewGroup>(R.id.art_box) ?: continue
             if (h.itemView.top < 0 || h.itemView.top + box.height > list.height - list.paddingBottom) continue
             val item = feed.currentList.getOrNull(h.bindingAdapterPosition) ?: continue
-            if (item.provider == ProviderId.PEERTUBE && !item.live) return item to box
+            if (item.provider == ProviderId.YOUTUBE && !item.live) return item to box
         }
         return null
     }
@@ -85,6 +85,7 @@ class FeedPreview(owner: LifecycleOwner, private val list: RecyclerView, private
         stop()
         val p = ExoPlayer.Builder(list.context).build().apply {
             volume = 0f
+            trackSelectionParameters = trackSelectionParameters.buildUpon().setMaxVideoSize(640, 640).build()
             repeatMode = Player.REPEAT_MODE_ONE
             setMediaItem(MediaItem.fromUri(url), 10_000)
             prepare()

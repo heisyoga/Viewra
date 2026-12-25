@@ -43,10 +43,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.util.concurrent.ExecutionException
 
-enum class PlayError { OFFLINE, UNSUPPORTED, UNAVAILABLE, LOCAL_GONE, SERVICE, DENIED }
+enum class PlayError { OFFLINE, UNSUPPORTED, UNAVAILABLE, LOCAL_GONE, SERVICE, DENIED, BLOCKED }
 
 data class PlayerState(
     val item: ContentItem? = null,
@@ -95,6 +97,15 @@ class PlaybackCoordinator(
     private val items = HashMap<String, ContentItem>()
     private val details = LruCache<String, ContentDetails>(16)
 
+    private val detailsLock = Mutex()
+    /** The last refusal, so the player and its page do not each ask again. Opening or retrying an item clears it. */
+    private var failed: Pair<String, AppError>? = null
+    /** Queue entries around the loaded ones. Each is resolved only when its turn is near: stream links expire, and
+     *  asking for a whole playlist at once looks like a bot to the source. */
+    private val behind = ArrayDeque<ContentItem>()
+    private val ahead = ArrayDeque<ContentItem>()
+    private var extending: Job? = null
+
     private var controller: MediaController? = null
     private var starting: Job? = null
     private var ticker: Job? = null
@@ -108,18 +119,30 @@ class PlaybackCoordinator(
 
     fun resolvedItem(mediaId: String): MediaItem? = resolved[mediaId]
 
-    suspend fun detailsOf(item: ContentItem): ContentDetails =
-        details.get(item.key) ?: content.details(item).also { details.put(item.key, it) }
+    /** The player and its page ask at the same moment; the lock turns that into one request. */
+    suspend fun detailsOf(item: ContentItem, again: Boolean = false): ContentDetails = detailsLock.withLock {
+        failed?.takeIf { it.first == item.key && !again }?.let { throw it.second }
+        details.get(item.key) ?: try {
+            content.details(item).also { details.put(item.key, it) }
+        } catch (e: AppError) {
+            failed = item.key to e
+            throw e
+        }
+    }
 
     // --- commands ------------------------------------------------------------------------------
 
     fun play(item: ContentItem, queue: List<ContentItem> = listOf(item), shorts: Boolean = false, fromStart: Boolean = false) {
+        failed = null
         starting?.cancel()
+        extending?.cancel()
         controller?.run { saveProgress(); stop(); clearMediaItems() }
         cancelSleep()
         resolved.clear()
         items.clear()
         val index = queue.indexOfFirst { it.key == item.key }.coerceAtLeast(0)
+        behind.clear(); behind += queue.take(index)
+        ahead.clear(); ahead += queue.drop(index + 1)
         _state.update {
             PlayerState(item = item, loading = true, queue = queue, index = index, shorts = shorts,
                 repeat = if (shorts) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF)
@@ -136,24 +159,36 @@ class PlaybackCoordinator(
             c.setMediaItem(media, if (shorts || fromStart) 0 else library.resumePosition(item.key))
             c.prepare()
             c.play()
-            // The rest of a playlist is resolved behind the first item, so playback starts right away.
-            if (queue.size > 1) fillQueue(queue, index)
+            extend()
         }
     }
 
-    private suspend fun fillQueue(queue: List<ContentItem>, start: Int) {
-        for (next in queue.drop(start + 1)) {
-            val m = resolveQuietly(next) ?: continue
-            controller?.addMediaItem(m) ?: return
-        }
-        for ((i, prev) in queue.take(start).withIndex()) {
-            val m = resolveQuietly(prev) ?: continue
-            controller?.run { addMediaItem(minOf(i, currentMediaItemIndex), m) } ?: return
+    /** Keeps one playable neighbour loaded on each side; entries that cannot be played are skipped. */
+    private fun extend() {
+        extending?.cancel()
+        extending = scope.launch {
+            while (controller?.run { currentMediaItemIndex == mediaItemCount - 1 } == true) {
+                val item = ahead.firstOrNull() ?: break
+                val media = resolveQuietly(item)
+                ahead.removeFirstOrNull()
+                if (media != null) controller?.addMediaItem(media)
+            }
+            while (controller?.currentMediaItemIndex == 0) {
+                val item = behind.lastOrNull() ?: break
+                val media = resolveQuietly(item)
+                behind.removeLastOrNull()
+                if (media != null) controller?.addMediaItem(0, media)
+            }
         }
     }
 
     fun playNext(item: ContentItem) = enqueue(item) { c, m -> c.addMediaItem(c.currentMediaItemIndex + 1, m) }
-    fun addToQueue(item: ContentItem) = enqueue(item) { c, m -> c.addMediaItem(m) }
+    fun addToQueue(item: ContentItem) {
+        if (ahead.isEmpty()) return enqueue(item) { c, m -> c.addMediaItem(m) }
+        if (ahead.any { it.key == item.key }) return
+        ahead += item
+        _state.update { it.copy(queue = it.queue + item) }
+    }
 
     private fun enqueue(item: ContentItem, add: (MediaController, MediaItem) -> Unit) {
         val c = controller
@@ -173,7 +208,10 @@ class PlaybackCoordinator(
     }
 
     fun pause() { controller?.pause() }
-    fun next() { controller?.seekToNextMediaItem() }
+    fun next() {
+        val c = controller ?: return
+        if (c.hasNextMediaItem() || ahead.isEmpty()) c.seekToNextMediaItem() else jumpTo(_state.value.index + 1)
+    }
     fun previous() { controller?.seekToPrevious() }
     fun seekTo(ms: Long) { controller?.seekTo(ms) }
     fun seekBy(ms: Long) {
@@ -194,9 +232,30 @@ class PlaybackCoordinator(
     fun setSpeed(speed: Float) { controller?.run { playbackParameters = PlaybackParameters(speed, playbackParameters.pitch) } }
     fun setPitch(pitch: Float) { controller?.run { playbackParameters = PlaybackParameters(playbackParameters.speed, pitch) } }
     fun setRepeat(mode: Int) { controller?.repeatMode = mode }
-    fun setShuffle(on: Boolean) { controller?.shuffleModeEnabled = on }
-    fun jumpTo(index: Int) { controller?.run { seekToDefaultPosition(index); play() } }
-    fun removeAt(index: Int) { controller?.takeIf { index != it.currentMediaItemIndex }?.removeMediaItem(index) }
+    fun setShuffle(on: Boolean) {
+        if (on) ahead.shuffle()
+        controller?.shuffleModeEnabled = on
+    }
+
+    /** [index] counts the whole queue, as [PlayerState.queue] does. */
+    fun jumpTo(index: Int) {
+        val c = controller ?: return
+        val loaded = index - behind.size
+        if (loaded in 0 until c.mediaItemCount) { c.seekToDefaultPosition(loaded); c.play() }
+        else _state.value.queue.let { q -> q.getOrNull(index)?.let { play(it, q) } }
+    }
+
+    fun removeAt(index: Int) {
+        val c = controller ?: return
+        val loaded = index - behind.size
+        when {
+            loaded == c.currentMediaItemIndex -> return
+            loaded < 0 -> behind.removeAt(index)
+            loaded < c.mediaItemCount -> return c.removeMediaItem(loaded) // its event updates the state
+            else -> ahead.removeAt(loaded - c.mediaItemCount)
+        }
+        _state.update { s -> s.copy(queue = s.queue.filterIndexed { i, _ -> i != index }, index = if (index < s.index) s.index - 1 else s.index) }
+    }
 
     /** Music Mode: the video track is switched off, so nothing is decoded or downloaded for it. */
     fun setAudioOnly(on: Boolean) {
@@ -237,6 +296,9 @@ class PlaybackCoordinator(
     /** Ends the session and frees the decoder, the service and its notification. */
     fun close() {
         starting?.cancel()
+        extending?.cancel()
+        behind.clear()
+        ahead.clear()
         cancelSleep()
         saveProgress()
         ticker?.cancel()
@@ -350,6 +412,7 @@ class PlaybackCoordinator(
             is AppError.Offline -> PlayError.OFFLINE
             is AppError.Denied -> PlayError.DENIED
             is AppError.NotFound -> PlayError.UNAVAILABLE
+            is AppError.RateLimited -> PlayError.BLOCKED
             else -> PlayError.SERVICE
         })
         null
@@ -445,8 +508,8 @@ class PlaybackCoordinator(
                     item = current ?: it.item,
                     loading = it.error == null && (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE && player.playerError == null),
                     playing = player.isPlaying,
-                    queue = queue.ifEmpty { it.queue },
-                    index = player.currentMediaItemIndex,
+                    queue = if (queue.isEmpty()) it.queue else behind + queue + ahead,
+                    index = behind.size + player.currentMediaItemIndex,
                     repeat = player.repeatMode,
                     shuffle = player.shuffleModeEnabled,
                     speed = player.playbackParameters.speed,
@@ -470,6 +533,7 @@ class PlaybackCoordinator(
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
                 _state.update { it.copy(error = null) }
                 selectQuality(null)
+                extend()
             }
         }
 
@@ -483,6 +547,7 @@ class PlaybackCoordinator(
             if (playbackState != Player.STATE_ENDED) return
             val s = _state.value
             if (s.sleepAt == PlayerState.SLEEP_AT_END) return cancelSleep()
+            if (ahead.isNotEmpty() && s.repeat != Player.REPEAT_MODE_ONE) return next()
             if (settings.state.value.autoplayNext && !s.shorts) scope.launch { s.item?.let { autoplayAfter(it) } }
         }
 
@@ -504,7 +569,7 @@ class PlaybackCoordinator(
 
     private suspend fun autoplayAfter(item: ContentItem) {
         if (item.provider == ProviderId.LOCAL) return
-        val next = content.related(item).firstOrNull { it.provider != ProviderId.YOUTUBE && !it.live } ?: return
+        val next = content.related(item, details.get(item.key)).firstOrNull { !it.live } ?: return
         if (_state.value.item?.key == item.key && !_state.value.playing) play(next)
     }
 

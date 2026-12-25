@@ -51,12 +51,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         private set
     val pager = Pager<FeedQuery, ContentItem>(viewModelScope, { it.key }, c.content::feed)
 
-    init {
-        // Loads once settings are read, and again whenever the source changes.
-        viewModelScope.launch {
-            c.settings.sourceChanges.collect { pager.load(filter.query) }
-        }
-    }
+    init { pager.load(filter.query) }
 
     fun select(f: HomeFilter) { filter = f; pager.load(f.query) }
 }

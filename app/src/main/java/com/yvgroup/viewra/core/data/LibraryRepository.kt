@@ -98,7 +98,6 @@ class LibraryRepository(
     suspend fun unblock(key: String) = dao.unblock(key)
 
     suspend fun maintain() {
-        dao.expireYouTubeHistory(clock() - 30L * 24 * 60 * 60 * 1000)
         dao.deleteOrphans()
     }
 

@@ -16,11 +16,12 @@ import com.yvgroup.viewra.core.model.ContentItem
 import com.yvgroup.viewra.core.model.ProviderId
 import com.yvgroup.viewra.core.net.Link
 import com.yvgroup.viewra.core.playback.QualityPolicy
-import com.yvgroup.viewra.core.provider.PeerTubeProvider
+import com.yvgroup.viewra.core.provider.YouTubeProvider
 import com.yvgroup.viewra.core.provider.channelKey
 import com.yvgroup.viewra.ui.common.Option
 import com.yvgroup.viewra.ui.common.Sheets
 import com.yvgroup.viewra.ui.common.message
+import com.yvgroup.viewra.ui.player.OfficialPlayerActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -34,12 +35,9 @@ class ItemActions(private val activity: MainActivity) {
     fun menu(item: ContentItem, extra: List<Option> = emptyList()) {
         Sheets.show(activity, item.title) {
             buildList {
-                if (item.provider != ProviderId.YOUTUBE) {
-                    add(Option(str(R.string.play_next), R.drawable.ic_next) { app.playback.playNext(item); activity.message(R.string.added_next) })
-                    add(Option(str(R.string.add_to_queue), R.drawable.ic_queue) { app.playback.addToQueue(item); activity.message(R.string.added_queue) })
-                }
+                add(Option(str(R.string.play_next), R.drawable.ic_next) { app.playback.playNext(item); activity.message(R.string.added_next) })
+                add(Option(str(R.string.add_to_queue), R.drawable.ic_queue) { app.playback.addToQueue(item); activity.message(R.string.added_queue) })
                 add(Option(str(R.string.add_to_playlist), R.drawable.ic_playlist_add) { saveTo(item) })
-                if (item.provider == ProviderId.PEERTUBE && !item.live) add(Option(str(R.string.download), R.drawable.ic_download) { download(item) })
                 if (item.provider != ProviderId.LOCAL) {
                     add(Option(str(R.string.share), R.drawable.ic_share) { share(item) })
                     add(Option(str(R.string.open_official), R.drawable.ic_open) { browse(item.url) })
@@ -97,27 +95,6 @@ class ItemActions(private val activity: MainActivity) {
         }
     }
 
-    fun download(item: ContentItem) {
-        activity.lifecycleScope.launch {
-            val files = try {
-                app.playback.detailsOf(item).downloads
-            } catch (e: AppError) {
-                return@launch activity.message(e.message())
-            }
-            if (files.isEmpty()) return@launch activity.message(R.string.download_not_allowed)
-            val cap = QualityPolicy.maxHeight(app.settings.state.value, metered = false, shorts = false)
-            val suggested = QualityPolicy.pick(files, cap, 0)
-            Sheets.show(activity, str(R.string.download)) {
-                files.distinctBy { it.height }.sortedByDescending { it.height }.map { f ->
-                    Option("${f.height}p", R.drawable.ic_download, detail = android.text.format.Formatter.formatShortFileSize(activity, f.sizeBytes),
-                        selected = f == suggested) {
-                        activity.lifecycleScope.launch { app.downloads.start(item, f); activity.message(R.string.download_started) }
-                    }
-                }
-            }
-        }
-    }
-
     fun share(item: ContentItem) {
         if (item.provider == ProviderId.LOCAL) return
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, item.url).putExtra(Intent.EXTRA_SUBJECT, item.title)
@@ -166,21 +143,21 @@ class ItemActions(private val activity: MainActivity) {
         url = uri.toString(), audioOnly = type.startsWith("audio/"),
     )
 
-    /** Links may point at any PeerTube server, so ask before contacting one the user has not chosen. */
-    fun openRemote(link: Link.Video) {
-        val load = {
-            activity.lifecycleScope.launch {
-                try {
-                    activity.play(app.content.of(ProviderId.PEERTUBE).details("${link.host}/${link.id}").item)
-                } catch (e: AppError) {
-                    activity.message(e.message())
-                }
+    /** The source's own player; the item's web page when it has none. */
+    fun openOfficial(item: ContentItem) {
+        app.playback.close()
+        if (item.provider == ProviderId.YOUTUBE) OfficialPlayerActivity.start(activity, item) else browse(item.url)
+    }
+
+    fun openVideo(id: String) {
+        val stub = ContentItem(ContentItem.keyOf(ProviderId.YOUTUBE, id), ProviderId.YOUTUBE, id, "", url = YouTubeProvider.watchUrl(id))
+        activity.lifecycleScope.launch {
+            try {
+                activity.play(app.playback.detailsOf(stub, again = true).item)
+            } catch (e: AppError) {
+                activity.message(e.message(), action = R.string.open_official_player) { openOfficial(stub) }
             }
         }
-        if (link.host == app.settings.state.value.instance || link.host in PeerTubeProvider.PRESETS) load()
-        else com.google.android.material.dialog.MaterialAlertDialogBuilder(activity).setTitle(R.string.open_link)
-            .setMessage(activity.getString(R.string.link_new_host, link.host))
-            .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.open) { _, _ -> load() }.show()
     }
 
     private fun str(id: Int) = activity.getString(id)

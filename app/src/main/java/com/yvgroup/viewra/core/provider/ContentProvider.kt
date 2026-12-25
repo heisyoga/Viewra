@@ -23,6 +23,9 @@ interface ContentProvider {
     suspend fun details(externalId: String): ContentDetails
     suspend fun channel(id: String): Channel
     suspend fun channelVideos(id: String, sort: Sort, token: String? = null): Page<ContentItem>
+    suspend fun channelShorts(id: String): List<ContentItem>
+    /** The newest upload with its exact date; lists only know "2 days ago". */
+    suspend fun latest(id: String): ContentItem?
     suspend fun channelPlaylists(id: String, token: String? = null): Page<RemotePlaylist>
     suspend fun playlistVideos(id: String, token: String? = null): Page<ContentItem>
     suspend fun searchChannels(text: String, token: String? = null): Page<Channel>

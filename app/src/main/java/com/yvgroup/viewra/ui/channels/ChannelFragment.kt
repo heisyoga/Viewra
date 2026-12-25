@@ -38,6 +38,7 @@ import com.yvgroup.viewra.ui.common.Pager
 import com.yvgroup.viewra.ui.common.Row
 import com.yvgroup.viewra.ui.common.RowAdapter
 import com.yvgroup.viewra.ui.common.ScreenFragment
+import com.yvgroup.viewra.ui.common.setTextOrGone
 import com.yvgroup.viewra.ui.common.Sheets
 import com.yvgroup.viewra.ui.common.StatusAdapter
 import com.yvgroup.viewra.ui.common.art
@@ -61,13 +62,13 @@ class ChannelViewModel(app: Application, saved: SavedStateHandle) : AndroidViewM
     val channel = MutableStateFlow(Channel(provider, id, saved.get<String>("name").orEmpty()))
     val tab = MutableStateFlow(ChannelTab.HOME)
     val key = ContentItem.keyOf(provider, id)
-    val videos = Pager<Sort, ContentItem>(viewModelScope, { it.key }) { sort, t -> c.content.channelVideos(provider, id, sort, t) }
-    val playlists = Pager<Unit, RemotePlaylist>(viewModelScope, { it.id }) { _, t -> c.content.of(provider).channelPlaylists(id, t) }
+    val videos = Pager<Sort, ContentItem>(viewModelScope, { it.key }) { sort, t -> c.content.source.channelVideos(id, sort, t) }
+    val playlists = Pager<Unit, RemotePlaylist>(viewModelScope, { it.id }) { _, t -> c.content.source.channelPlaylists(id, t) }
 
     init {
         videos.load(Sort.VIEWS)
         viewModelScope.launch {
-            try { channel.value = c.content.of(provider).channel(id) } catch (_: AppError) { /* the video list reports the problem */ }
+            try { channel.value = c.content.source.channel(id) } catch (_: AppError) { /* the video list reports the problem */ }
         }
         viewModelScope.launch { c.library.markSeen(key, System.currentTimeMillis()) }
     }
@@ -172,7 +173,7 @@ class ChannelFragment : ScreenFragment(R.layout.fragment_channel) {
             if (banner.tag != channel.banner) { banner.tag = channel.banner; banner.art(channel.banner) }
             avatar.avatar(channel.avatar, channel.name)
             name.text = channel.name
-            meta.text = Format.channel(root.context, channel)
+            meta.setTextOrGone(Format.channel(root.context, channel))
             follow.bindFollow(this@HeaderAdapter.follow != null, channel.name)
             bell.isVisible = this@HeaderAdapter.follow != null
             bell.isSelected = this@HeaderAdapter.follow?.notify == true

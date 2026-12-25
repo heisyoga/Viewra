@@ -23,7 +23,7 @@ import com.yvgroup.viewra.R
 import com.yvgroup.viewra.container
 import com.yvgroup.viewra.core.model.AppError
 import com.yvgroup.viewra.core.model.ContentItem
-import com.yvgroup.viewra.core.model.Sort
+import com.yvgroup.viewra.core.model.ProviderId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,9 +50,9 @@ class UpdatesJob : JobService() {
 
     private suspend fun check() {
         val library = container.library
-        for (f in library.follows.first().filter { it.notify }.take(MAX_CHANNELS)) {
+        for (f in library.follows.first().filter { it.notify && it.provider == ProviderId.YOUTUBE }.take(MAX_CHANNELS)) {
             val newest = try {
-                container.content.of(f.provider).channelVideos(f.channelId, Sort.NEWEST).items.firstOrNull()
+                container.content.source.latest(f.channelId)
             } catch (_: AppError) {
                 continue // next run tries again
             }

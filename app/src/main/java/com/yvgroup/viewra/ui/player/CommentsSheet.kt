@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 /** Comments load only when opened. Writing needs an account at the source, so that opens the official page. */
 object CommentsSheet {
     fun show(activity: MainActivity, item: ContentItem) {
-        val provider = activity.container.content.of(item.provider)
+        val provider = activity.container.content.source
         val dialog = BottomSheetDialog(activity)
         val b = SheetBinding.inflate(LayoutInflater.from(activity))
         val pager = Pager<Unit, Comment>(dialog.lifecycleScope, { it.id }) { _, token -> provider.comments(item.externalId, token) }
