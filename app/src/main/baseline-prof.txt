@@ -1,0 +1,5 @@
+# Compiled ahead of time on install, so first launch and first scroll do not run interpreted code.
+HSPLcom/yvgroup/viewra/**->**(**)**
+Lcom/yvgroup/viewra/ViewraApp;
+Lcom/yvgroup/viewra/AppContainer;
+Lcom/yvgroup/viewra/MainActivity;

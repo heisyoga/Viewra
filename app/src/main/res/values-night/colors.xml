@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark appearance: the reference design. -->
+<resources>
+    <color name="background">#FF0F0F0F</color>
+    <color name="background_secondary">#FF1C1C1E</color>
+    <color name="background_tertiary">#FF2C2C2E</color>
+    <color name="background_elevated">#FF232323</color>
+    <color name="label">#FFFFFFFF</color>
+    <color name="label_secondary">#FFB0B0B6</color>
+    <color name="label_tertiary">#FF98989E</color>
+    <color name="separator">#FF48484C</color>
+    <color name="fill">#FF29292B</color>
+    <color name="ripple">#2BFFFFFF</color>
+    <color name="accent_text">#FFFF6961</color>
+</resources>

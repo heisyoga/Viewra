@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Viewra" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:textColorPrimary">@color/label</item>
+        <item name="android:textColorSecondary">@color/label_secondary</item>
+        <item name="android:textColorHint">@color/label_tertiary</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/accent</item>
+        <item name="colorOnPrimaryContainer">@color/on_accent</item>
+        <item name="colorSecondaryContainer">@color/fill</item>
+        <item name="colorOnSecondaryContainer">@color/label</item>
+        <item name="colorSurface">@color/background_secondary</item>
+        <item name="colorOnSurface">@color/label</item>
+        <item name="colorOnSurfaceVariant">@color/label_secondary</item>
+        <item name="colorSurfaceContainer">@color/background_secondary</item>
+        <item name="colorSurfaceContainerLow">@color/background_secondary</item>
+        <item name="colorSurfaceContainerHigh">@color/background_secondary</item>
+        <item name="colorSurfaceContainerHighest">@color/fill</item>
+        <item name="colorOutline">@color/separator</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Viewra.Sheet</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Viewra.Alert</item>
+    </style>
+
+    <style name="Theme.Viewra.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Viewra</item>
+    </style>
+
+    <style name="ThemeOverlay.Viewra.Sheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Viewra.Sheet</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Widget.Viewra.Sheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/background_elevated</item>
+        <item name="android:maxWidth">560dp</item>
+    </style>
+    <style name="ThemeOverlay.Viewra.Alert" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Viewra.AlertButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Viewra.AlertButton.Cancel</item>
+    </style>
+    <style name="Widget.Viewra.AlertButton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/accent_text</item>
+    </style>
+    <style name="Widget.Viewra.AlertButton.Cancel">
+        <item name="android:textColor">@color/label</item>
+    </style>
+
+    <!-- Type scale after Apple's Dynamic Type "Large" sizes; sp so it follows the user's font size. -->
+    <style name="Text" parent="TextAppearance.AppCompat">
+        <item name="android:textColor">@color/label</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="Text.LargeTitle"><item name="android:textSize">32sp</item><item name="android:textStyle">bold</item></style>
+    <style name="Text.Title2"><item name="android:textSize">22sp</item><item name="android:textStyle">bold</item></style>
+    <style name="Text.Headline"><item name="android:textSize">17sp</item><item name="android:fontFamily">sans-serif-medium</item></style>
+    <style name="Text.Body"><item name="android:textSize">16sp</item></style>
+    <style name="Text.Subhead"><item name="android:textSize">15sp</item></style>
+    <style name="Text.Subhead.Strong"><item name="android:fontFamily">sans-serif-medium</item></style>
+    <style name="Text.Footnote"><item name="android:textSize">13sp</item><item name="android:textColor">@color/label_secondary</item></style>
+    <style name="Text.Caption"><item name="android:textSize">12sp</item><item name="android:textColor">@color/label_secondary</item></style>
+
+    <style name="IconButton">
+        <item name="android:layout_width">@dimen/touch</item>
+        <item name="android:layout_height">@dimen/touch</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+        <item name="tint">@color/label</item>
+    </style>
+    <style name="ActionItem" parent="Text.Caption">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:background">@drawable/bg_row</item>
+        <item name="drawableTint">@color/label</item>
+    </style>
+    <style name="PillButton" parent="Text.Subhead.Strong">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">104dp</item>
+        <item name="android:paddingHorizontal">20dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_follow</item>
+        <item name="android:textColor">@color/follow_text</item>
+    </style>
+</resources>

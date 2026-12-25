@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/title" style="@style/Text.Headline" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:gravity="center" android:text="@string/explore" android:accessibilityHeading="true" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/margin" android:gravity="center_vertical">
+            <EditText android:id="@+id/search" style="@style/Text.Subhead" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="52dp" android:background="@drawable/bg_field" android:drawablePadding="12dp" android:hint="@string/search" android:importantForAutofill="no" android:imeOptions="actionSearch|flagNoExtractUi" android:inputType="text" android:maxLines="1" android:paddingHorizontal="16dp" app:drawableStartCompat="@drawable/ic_search" app:drawableTint="@color/label_secondary" />
+            <ImageButton android:id="@+id/filter" android:layout_width="56dp" android:layout_height="52dp" android:layout_marginStart="12dp" android:background="@drawable/bg_field" android:contentDescription="@string/filter" android:src="@drawable/ic_filter" app:tint="@color/label" />
+        </LinearLayout>
+        <HorizontalScrollView android:id="@+id/topics_scroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:clipToPadding="false" android:paddingHorizontal="12dp" android:scrollbars="none">
+            <LinearLayout android:id="@+id/topics" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </HorizontalScrollView>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:clipToPadding="false" android:paddingHorizontal="@dimen/margin" android:scrollbars="none">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <TextView style="@style/Text.Footnote" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/date_label" />
+                <TextView android:id="@+id/date" style="@style/Text.Subhead" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:drawablePadding="4dp" android:background="@drawable/bg_row" app:drawableEndCompat="@drawable/ic_chevron_down" app:drawableTint="@color/label" />
+                <TextView style="@style/Text.Footnote" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="16dp" android:text="@string/sort_label" />
+                <TextView android:id="@+id/sort" style="@style/Text.Subhead" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:drawablePadding="4dp" android:background="@drawable/bg_row" app:drawableEndCompat="@drawable/ic_chevron_down" app:drawableTint="@color/label" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" />
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/suggestions" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/background" android:clipToPadding="false" android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

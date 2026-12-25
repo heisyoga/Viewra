@@ -1,0 +1,133 @@
+<div align="center">
+
+<img width="100%" alt="Viewra" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=190&section=header&text=Viewra&fontColor=FFFFFF&fontSize=58&fontAlignY=36&desc=Video%20dan%20musik%2C%20tanpa%20iklan%20dan%20tanpa%20pelacak&descSize=18&descAlignY=60">
+
+**Bahasa Indonesia** · [English](README.en.md)
+
+<a href="https://github.com/heisyoga/Viewra/releases"><img alt="Rilis" src="https://img.shields.io/github/v/release/heisyoga/Viewra?include_prereleases&style=flat-square&label=Rilis&color=DC2626"></a>
+<a href="https://github.com/heisyoga/Viewra/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/heisyoga/Viewra/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI"></a>
+<img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
+<img alt="Kotlin 2.5" src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white">
+
+<img alt="Tonton. Dengarkan. Simpan.; Tanpa iklan, tanpa akun wajib; Ringan untuk Android 10 ke atas" src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=20&duration=3200&pause=900&color=DC2626&center=true&vCenter=true&width=620&height=40&lines=Tonton.%20Dengarkan.%20Simpan.;Tanpa%20iklan%2C%20tanpa%20akun%20wajib;Ringan%20untuk%20Android%2010%20ke%20atas">
+
+</div>
+
+<sub>APLIKASI ANDROID</sub>
+
+# Viewra
+
+Putar video dan musik dari PeerTube, tautan YouTube, dan file di ponsel Anda, dalam satu aplikasi native yang ringan.
+
+**Ketersediaan** Android 10+ · Versi 0.1.0-alpha · Bahasa Indonesia, Inggris
+
+![Tiga layar Viewra: channel, beranda, dan pemutar](docs/images/hero.jpg)
+
+## Ikhtisar
+
+Viewra menampilkan video dari server PeerTube yang Anda pilih, lalu memutarnya dengan pemutar native. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Tidak ada iklan, ID iklan, atau analitik.
+
+> [!IMPORTANT]
+> Ini versi alfa. Viewra baru diuji di emulator Android 17, belum di ponsel nyata. Lihat [status fitur](docs/STATUS-FR.md) sebelum mengandalkannya.
+
+### Tampilan
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/images/home.webp" alt="Feed dari sumber pilihan Anda" width="240"><br><b>Beranda</b><br><sub>Feed dari sumber pilihan Anda</sub></td>
+<td align="center" width="33%"><img src="docs/images/player.webp" alt="Kualitas, kecepatan, dan komentar" width="240"><br><b>Pemutar</b><br><sub>Kualitas, kecepatan, dan komentar</sub></td>
+<td align="center" width="33%"><img src="docs/images/explore.webp" alt="Cari dan saring menurut topik" width="240"><br><b>Jelajah</b><br><sub>Cari dan saring menurut topik</sub></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="docs/images/channels.webp" alt="Temukan dan ikuti channel" width="240"><br><b>Channel</b><br><sub>Temukan dan ikuti channel</sub></td>
+<td align="center" width="33%"><img src="docs/images/channel.webp" alt="Video, playlist, dan info" width="240"><br><b>Halaman channel</b><br><sub>Video, playlist, dan info</sub></td>
+<td align="center" width="33%"><img src="docs/images/library.webp" alt="Lanjutkan menonton dan playlist" width="240"><br><b>Koleksi</b><br><sub>Lanjutkan menonton dan playlist</sub></td>
+</tr>
+</table>
+
+## Memulai
+
+### Pasang aplikasi
+
+1. Buka [Releases](https://github.com/heisyoga/Viewra/releases) dan unduh file `Viewra-v….apk`.
+2. Buka file itu di ponsel. Jika diminta, izinkan browser atau pengelola file memasang aplikasi.
+3. Buka Viewra. Tidak perlu membuat akun.
+
+Untuk memastikan unduhan utuh, unduh juga file `.sha256`, lalu jalankan di folder yang sama:
+
+```bash
+shasum -a 256 -c Viewra-v*.apk.sha256
+```
+
+### Bangun dari kode sumber
+
+Anda memerlukan Android SDK 37. Gradle mengunduh JDK yang sesuai secara otomatis.
+
+```bash
+git clone https://github.com/heisyoga/Viewra.git
+```
+
+```bash
+cd Viewra && ./gradlew :app:installDebug
+```
+
+## Topik
+
+### Menonton dan mendengarkan
+
+| Topik | Yang bisa dilakukan |
+| --- | --- |
+| Pemutar | Layar penuh, mini-player, gambar-dalam-gambar, dan putar di latar belakang |
+| Kualitas | Profil Hemat, Seimbang, dan Kualitas, dengan batas terpisah untuk data seluler |
+| Shorts | Video tegak pendek dalam satu geseran |
+| Lanjutkan menonton | Kembali ke posisi terakhir |
+
+### Menyimpan
+
+| Topik | Yang bisa dilakukan |
+| --- | --- |
+| Playlist | Buat, ubah, dan urutkan di perangkat |
+| Unduhan | Simpan untuk offline jika pemilik video mengizinkan |
+| File lokal | Buka video dan audio lewat pemilih file sistem |
+
+### Sumber konten
+
+| Sumber | Cara kerja |
+| --- | --- |
+| PeerTube | Bawaan `tilvids.com`. Ganti di **Pengaturan > Sumber**. |
+| YouTube | Tautan dibuka di pemutar resmi YouTube, termasuk iklan dan batasannya. Feed dan pencarian memerlukan kunci Data API v3 Anda sendiri. |
+
+### Privasi dan keamanan
+
+- Semua koneksi memakai HTTPS.
+- Kunci API disimpan terenkripsi dengan Android Keystore.
+- Viewra tidak meminta akses ke seluruh penyimpanan, lokasi, kontak, atau overlay layar.
+- Log crash mati secara bawaan. Jika dinyalakan, log tetap di perangkat.
+
+### Batasan saat ini
+
+- Belum ada login akun. Untuk menulis komentar, Viewra membuka halaman resmi video.
+- Live chat hanya tersedia di halaman resmi.
+- Angka performa di ponsel nyata belum diukur.
+
+## Dibuat dengan
+
+<img alt="Kotlin, Android Studio, Gradle, SQLite, GitHub Actions" src="https://skillicons.dev/icons?i=kotlin,androidstudio,gradle,sqlite,githubactions">
+
+<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="PeerTube API v1" src="https://img.shields.io/badge/PeerTube-API_v1-F1680D?style=flat-square&logo=peertube&logoColor=white"> <img alt="YouTube IFrame" src="https://img.shields.io/badge/YouTube-IFrame-FF0000?style=flat-square&logo=youtube&logoColor=white">
+
+## Lihat Juga
+
+- [Arsitektur](ARCHITECTURE.md): susunan kode, alur pemutaran, dan keputusan desain
+- [Status fitur](docs/STATUS-FR.md): yang sudah diuji, sebagian, dan belum ada
+- [Laporkan masalah](https://github.com/heisyoga/Viewra/issues)
+
+<a href="https://github.com/heisyoga/Viewra"><img alt="GitHub" src="https://github-readme-stats.vercel.app/api/pin/?username=heisyoga&repo=Viewra&title_color=DC2626&icon_color=DC2626&bg_color=00000000&text_color=8B949E&border_color=30363D"></a>
+
+### Lisensi dan atribusi
+
+Repo ini belum memiliki lisensi sumber terbuka, jadi hak cipta tetap pada pemiliknya. Lisensi pustaka pihak ketiga tersedia di **Pengaturan > Lisensi open source**.
+
+Video dan thumbnail pada gambar berasal dari [Blender Studio dan Blender Foundation](https://video.blender.org) dan tetap milik pembuatnya. Viewra tidak berafiliasi dengan Blender, PeerTube, YouTube, atau Google.
+
+<img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=90&section=footer">

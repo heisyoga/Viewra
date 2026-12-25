@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/ic_search" android:shortcutShortLabel="@string/search">
+        <intent android:action="android.intent.action.VIEW" android:data="viewra://search" android:targetPackage="com.yvgroup.viewra" android:targetClass="com.yvgroup.viewra.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="library" android:enabled="true" android:icon="@drawable/ic_library" android:shortcutShortLabel="@string/library">
+        <intent android:action="android.intent.action.VIEW" android:data="viewra://library" android:targetPackage="com.yvgroup.viewra" android:targetClass="com.yvgroup.viewra.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/background">
+    <androidx.fragment.app.FragmentContainerView android:id="@+id/nav_host" android:name="androidx.navigation.fragment.NavHostFragment" android:layout_width="match_parent" android:layout_height="match_parent" app:defaultNavHost="true" app:navGraph="@navigation/main" />
+    <FrameLayout android:id="@+id/bottom_bar" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom">
+        <LinearLayout android:id="@+id/panel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/fab_overlap" android:orientation="vertical" android:clickable="true" android:focusable="false">
+            <include android:id="@+id/mini" layout="@layout/view_mini_player" android:visibility="gone" />
+            <LinearLayout android:id="@+id/tabs" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/nav_height" android:paddingHorizontal="12dp" android:gravity="center_vertical" android:baselineAligned="false">
+                <TextView android:id="@+id/tab_home" style="@style/ActionItem" android:text="@string/home" android:textColor="@color/nav_item" app:drawableTopCompat="@drawable/sel_home" app:drawableTint="@color/nav_item" />
+                <TextView android:id="@+id/tab_explore" style="@style/ActionItem" android:text="@string/explore" android:textColor="@color/nav_item" app:drawableTopCompat="@drawable/sel_explore" app:drawableTint="@color/nav_item" />
+                <Space android:layout_width="64dp" android:layout_height="1dp" />
+                <TextView android:id="@+id/tab_channels" style="@style/ActionItem" android:text="@string/channels" android:textColor="@color/nav_item" app:drawableTopCompat="@drawable/sel_channels" app:drawableTint="@color/nav_item" />
+                <TextView android:id="@+id/tab_library" style="@style/ActionItem" android:text="@string/library" android:textColor="@color/nav_item" app:drawableTopCompat="@drawable/sel_library" app:drawableTint="@color/nav_item" />
+            </LinearLayout>
+        </LinearLayout>
+        <ImageButton android:id="@+id/fab" android:layout_width="60dp" android:layout_height="60dp" android:layout_gravity="top|center_horizontal" android:background="@drawable/bg_fab" android:contentDescription="@string/add" android:src="@drawable/ic_plus" app:tint="@color/on_accent" />
+    </FrameLayout>
+    <include android:id="@+id/player" layout="@layout/view_player" android:visibility="gone" />
+</FrameLayout>

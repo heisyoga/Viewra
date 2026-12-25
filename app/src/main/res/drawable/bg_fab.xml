@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="oval"><solid android:color="@color/background" /></shape></item>
+    <item android:bottom="6dp" android:drawable="@drawable/bg_circle_accent" android:end="6dp" android:start="6dp" android:top="6dp" />
+</layer-list>

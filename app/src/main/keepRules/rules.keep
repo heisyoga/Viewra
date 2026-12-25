@@ -1,0 +1,4 @@
+# Libraries ship their own consumer rules; Viewra uses no reflection of its own.
+# Readable, still obfuscated, stack traces for the opt-in local crash log.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

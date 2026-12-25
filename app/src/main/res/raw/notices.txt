@@ -1,0 +1,15 @@
+Viewra uses these open-source components:
+
+Apache License 2.0
+- AndroidX (Core, AppCompat, Activity, Fragment, Lifecycle, Navigation, RecyclerView, ViewPager2, ConstraintLayout, SwipeRefreshLayout, SplashScreen, Browser, ProfileInstaller, Room, DataStore, Media3)
+- Material Components for Android
+- Kotlin and kotlinx.coroutines
+- OkHttp and Okio
+- Coil
+- Guava ListenableFuture
+
+Licence text: https://www.apache.org/licenses/LICENSE-2.0
+
+Content comes from the PeerTube server you choose, through its public API. Videos belong to their publishers; each video shows its licence when one is given.
+
+YouTube is a trademark of Google LLC. Viewra is independent and is not affiliated with YouTube, PeerTube or GoTube.

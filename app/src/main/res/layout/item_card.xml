@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/margin" android:layout_marginBottom="12dp" android:background="@drawable/bg_row" android:orientation="vertical">
+    <FrameLayout android:id="@+id/art_box" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.yvgroup.viewra.ui.common.ArtView android:id="@+id/art" android:layout_width="match_parent" android:layout_height="wrap_content" app:artAspect="1.7778" app:artRadius="22dp" app:artNotch="48dp" />
+    </FrameLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="64dp" android:paddingStart="8dp">
+        <ImageView android:id="@+id/avatar" android:layout_width="32dp" android:layout_height="32dp" android:background="@drawable/bg_avatar" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_marginVertical="8dp" android:orientation="vertical">
+            <TextView android:id="@+id/title" style="@style/Text.Subhead.Strong" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" />
+            <TextView android:id="@+id/meta" style="@style/Text.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" />
+        </LinearLayout>
+        <ImageButton android:id="@+id/more" style="@style/IconButton" android:contentDescription="@string/more_options" android:src="@drawable/ic_more" app:tint="@color/label_secondary" />
+    </LinearLayout>
+</LinearLayout>

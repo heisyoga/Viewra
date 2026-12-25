@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/background" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/header" android:gravity="center_vertical" android:minHeight="52dp" android:paddingHorizontal="8dp">
+        <ImageButton android:id="@+id/back" style="@style/IconButton" android:contentDescription="@string/back" android:src="@drawable/ic_back" />
+        <TextView style="@style/Text.Headline" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="@string/official_player" android:accessibilityHeading="true" />
+        <Space android:layout_width="@dimen/touch" android:layout_height="@dimen/touch" />
+    </LinearLayout>
+    <FrameLayout android:id="@+id/video_box" android:layout_width="match_parent" android:layout_height="220dp" android:background="@color/black" />
+    <LinearLayout android:id="@+id/panel" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_panel_bottom_round" android:orientation="vertical" android:padding="@dimen/margin">
+        <TextView android:id="@+id/title" style="@style/Text.Headline" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/creator" style="@style/Text.Footnote" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+        <TextView style="@style/Text.Footnote" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/official_player_note" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center">
+            <TextView android:id="@+id/open" style="@style/PillButton" android:text="@string/open_youtube" />
+            <TextView android:id="@+id/save" style="@style/PillButton" android:layout_marginStart="12dp" android:background="@drawable/bg_pill_outline" android:textColor="@color/label" android:text="@string/save" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

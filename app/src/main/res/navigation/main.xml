@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/main" app:startDestination="@id/home">
+    <fragment android:id="@+id/home" android:name="com.yvgroup.viewra.ui.home.HomeFragment" />
+    <fragment android:id="@+id/explore" android:name="com.yvgroup.viewra.ui.explore.ExploreFragment" />
+    <fragment android:id="@+id/channels" android:name="com.yvgroup.viewra.ui.channels.ChannelsFragment" />
+    <fragment android:id="@+id/library" android:name="com.yvgroup.viewra.ui.library.LibraryFragment" />
+    <fragment android:id="@+id/channel" android:name="com.yvgroup.viewra.ui.channels.ChannelFragment" />
+    <fragment android:id="@+id/collection" android:name="com.yvgroup.viewra.ui.library.CollectionFragment" />
+    <fragment android:id="@+id/settings" android:name="com.yvgroup.viewra.ui.settings.SettingsFragment" />
+    <fragment android:id="@+id/shorts" android:name="com.yvgroup.viewra.ui.shorts.ShortsFragment" />
+</navigation>

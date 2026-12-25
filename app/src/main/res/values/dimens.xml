@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4/8 pt grid. -->
+<resources>
+    <dimen name="margin">20dp</dimen>
+    <dimen name="touch">48dp</dimen>
+    <dimen name="nav_height">76dp</dimen>
+    <dimen name="fab_overlap">30dp</dimen>
+    <dimen name="badge_text">12sp</dimen>
+</resources>
