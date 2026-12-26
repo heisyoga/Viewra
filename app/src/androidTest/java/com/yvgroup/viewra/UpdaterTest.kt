@@ -60,6 +60,12 @@ class UpdaterTest {
         assertEquals("not newer", UpdateError.UNTRUSTED, updater(sameVersion).outcome().error)
     }
 
+    @Test fun readsWhoSignedAFile() {
+        val installed = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
+            .signingInfo!!.apkContentsSigners.map { sha(it.toByteArray()) }.toSet()
+        assertEquals(installed, updater(ByteArray(1)).signersOf(File(context.applicationInfo.sourceDir)))
+    }
+
     @Test fun reportsWhyACheckFailed() = runBlocking {
         assertEquals(Updater.Result.OFFLINE, updater(ByteArray(1), offline = true).check())
         assertEquals(Updater.Result.FAILED, updater(ByteArray(1), code = 403).check())

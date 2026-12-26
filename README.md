@@ -19,7 +19,7 @@
 
 Pemutar video dan musik yang ringan untuk Android, untuk konten online dan file di ponsel Anda.
 
-**Ketersediaan** Android 10+ · Versi 0.4.0-alpha · Bahasa Indonesia, Inggris
+**Ketersediaan** Android 10+ · Versi 0.4.1-alpha · Bahasa Indonesia, Inggris
 
 ![Tiga layar Viewra: channel, beranda, dan pemutar](docs/images/hero.jpg)
 

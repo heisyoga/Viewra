@@ -19,7 +19,7 @@
 
 A light video and music player for Android, for online content and files on your phone.
 
-**Availability** Android 10+ · Version 0.4.0-alpha · Indonesian, English
+**Availability** Android 10+ · Version 0.4.1-alpha · Indonesian, English
 
 ![Three Viewra screens: a channel, Home, and the player](docs/images/hero.jpg)
 

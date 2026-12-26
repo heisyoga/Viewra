@@ -35,7 +35,7 @@ Diperiksa 26 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 | 28 Bantuan, privasi | Sebagian | Formulir masukan belum ada; perlu alamat tujuan |
 | 29 Diagnostik | Dibuat | Default mati, hanya di perangkat; isi log dicakup unit test |
 | 30 Rekomendasi personal | Sebagian | Beranda, tab Channel, dan "Mungkin Anda suka" mengikuti riwayat; dihitung di perangkat dan bisa dimatikan; aturannya dicakup unit test |
-| Pembaruan aplikasi | Sebagian diuji | Cek GitHub, unduh, checksum, dan penolakan file yang salah tanda tangan diuji. Penyerahan ke pemasang Android diuji sampai permintaan izin; pemasangan akhirnya belum |
+| Pembaruan aplikasi | Sebagian diuji | Cek GitHub, unduh, checksum, dan penolakan file yang salah tanda tangan diuji. Penyerahan ke pemasang Android diuji sampai permintaan izin; pemasangan akhirnya belum. Versi 0.3.0 dan 0.4.0 menolak pembaruan yang sah di Android 10 dan 13; diperbaiki di 0.4.1, belum dicoba di kedua versi itu |
 
 Sengaja tidak dibuat (marketplace, iklan, game, hadiah, promosi): tidak ada layar, layanan, atau dependensinya.
 
@@ -55,4 +55,4 @@ Belum diukur: memori pemutaran 30 menit, frame terbuang, baterai, sesi 60 menit,
 
 ## Tes
 
-39 unit test dan 10 tes instrumentasi lolos. Lint: 0 error, 20 peringatan.
+39 unit test dan 11 tes instrumentasi lolos. Lint: 0 error, 20 peringatan.

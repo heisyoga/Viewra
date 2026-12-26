@@ -143,15 +143,23 @@ class Updater(
         file
     }
 
-    /** Same app, same signer, higher version. */
-    fun trusted(file: File): Boolean {
-        val pm = app.packageManager
-        val new = pm.getPackageArchiveInfo(file.path, PackageManager.GET_SIGNING_CERTIFICATES) ?: return false
-        val old = pm.getPackageInfo(app.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-        return new.packageName == app.packageName && new.longVersionCode > old.longVersionCode && new.signers().let { it.isNotEmpty() && it == old.signers() }
+    /**
+     * Same app, same signer, higher version. Where a phone cannot read the signer of a file, Android decides:
+     * its installer never replaces an app with one signed by somebody else.
+     */
+    private fun trusted(file: File): Boolean {
+        val new = app.packageManager.getPackageArchiveInfo(file.path, SIGNERS) ?: return false
+        val old = app.packageManager.getPackageInfo(app.packageName, SIGNERS)
+        val signers = signers(new)
+        return new.packageName == app.packageName && new.longVersionCode > old.longVersionCode && (signers.isEmpty() || signers == signers(old))
     }
 
-    private fun PackageInfo.signers() = signingInfo?.apkContentsSigners.orEmpty().mapTo(HashSet()) { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).hex() }
+    internal fun signersOf(file: File) = app.packageManager.getPackageArchiveInfo(file.path, SIGNERS)?.let(::signers)
+
+    @Suppress("DEPRECATION")
+    private fun signers(p: PackageInfo): Set<String> =
+        (p.signingInfo?.apkContentsSigners?.takeIf { it.isNotEmpty() } ?: p.signatures).orEmpty()
+            .mapTo(HashSet()) { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).hex() }
 
     private suspend fun hand(file: File) = withContext(Dispatchers.IO) {
         val installer = app.packageManager.packageInstaller
@@ -219,5 +227,8 @@ class Updater(
         const val ACTION = "com.yvgroup.viewra.INSTALL_STATUS"
         const val CHECK_EVERY = 6 * 60 * 60_000L
         const val MAX_LIST = 2L * 1024 * 1024
+        /** Both, because Android 10 and 13 read a file's certificates only when asked the old way. */
+        @Suppress("DEPRECATION")
+        const val SIGNERS = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
     }
 }
