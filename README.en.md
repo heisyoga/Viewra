@@ -19,7 +19,7 @@
 
 Play video and music from YouTube, plus files on your phone, in one light native app.
 
-**Availability** Android 10+ · Version 0.3.0-alpha · Indonesian, English
+**Availability** Android 10+ · Version 0.4.0-alpha · Indonesian, English
 
 ![Three Viewra screens: a channel, Home, and the player](docs/images/hero.jpg)
 
@@ -85,7 +85,7 @@ cd Viewra && ./gradlew :app:installDebug
 | Quality | Efficiency, Balanced, and Quality profiles, with a separate limit for mobile data |
 | Shorts | Short vertical videos, one swipe at a time |
 | Continue watching | Return to where you stopped |
-| Watch next | Suggestions appear near the end of a video and after it finishes |
+| Watch next | Suggestions appear near the end of a video, then the next one starts in 5 seconds; you can cancel this or turn it off |
 | Recommendations | Built on your device from watch and search history; you can turn them off |
 
 ### Keep

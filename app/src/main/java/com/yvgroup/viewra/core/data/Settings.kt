@@ -49,7 +49,7 @@ data class UserSettings(
     val mobileHeight: Int = 480,
     val maxFps: Int = 30,
     val hdr: HdrMode = HdrMode.AUTO,
-    val autoplayNext: Boolean = false,
+    val autoplayNext: Boolean = true,
     val feedPreview: Boolean = false,
     val background: Boolean = true,
     val pip: Boolean = true,
@@ -80,7 +80,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val mobileHeight = intPreferencesKey("mobile_height")
         val maxFps = intPreferencesKey("max_fps")
         val hdr = stringPreferencesKey("hdr")
-        val autoplayNext = booleanPreferencesKey("autoplay_next")
+        val autoplayNext = booleanPreferencesKey("autoplay_countdown") // not "autoplay_next": saving any setting also stored that one's old default, off
         val feedPreview = booleanPreferencesKey("feed_preview")
         val background = booleanPreferencesKey("background")
         val pip = booleanPreferencesKey("pip")

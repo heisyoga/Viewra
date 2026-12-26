@@ -1,6 +1,6 @@
 # Status kebutuhan
 
-Diperiksa 25 Desember 2026 pada emulator Android 17 (API 37, x86_64).
+Diperiksa 26 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 **Diuji** = dijalankan di emulator atau oleh tes otomatis. **Dibuat** = ada di kode, belum dijalankan. **Sebagian** = ada bagian kebutuhan produk yang tidak terpenuhi.
 
 | FR | Status | Catatan |
@@ -29,7 +29,7 @@ Diperiksa 25 Desember 2026 pada emulator Android 17 (API 37, x86_64).
 | 22 Interaksi | Sebagian | Suka, ikuti, blokir disimpan lokal; laporan membuka halaman resmi |
 | 23 Kontrol lanjutan | Dibuat | |
 | 24 Kualitas lanjutan | Dibuat | 4K/HDR/60 fps butuh perangkat yang mendukung |
-| 25 Autoplay, preview | Dibuat | Default mati |
+| 25 Autoplay, preview | Sebagian diuji | Hitung mundur 5 detik, pindah otomatis, dan Batal diuji di emulator dengan klip lokal; default nyala. Preview belum dicoba; default mati |
 | 26 Notifikasi, akses cepat | Sebagian | Notifikasi pemutaran diuji; notifikasi video baru belum |
 | 27 Browser | Diuji | |
 | 28 Bantuan, privasi | Sebagian | Formulir masukan belum ada; perlu alamat tujuan |
@@ -55,4 +55,4 @@ Belum diukur: memori pemutaran 30 menit, frame terbuang, baterai, sesi 60 menit,
 
 ## Tes
 
-38 unit test dan 10 tes instrumentasi lolos. Lint: 0 error, 20 peringatan.
+39 unit test dan 10 tes instrumentasi lolos. Lint: 0 error, 20 peringatan.

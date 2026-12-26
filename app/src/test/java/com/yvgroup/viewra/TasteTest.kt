@@ -2,6 +2,7 @@ package com.yvgroup.viewra
 
 import com.yvgroup.viewra.core.data.History
 import com.yvgroup.viewra.core.data.LibraryRepository
+import com.yvgroup.viewra.core.playback.Autoplay
 import com.yvgroup.viewra.core.model.Channel
 import com.yvgroup.viewra.core.model.ContentItem
 import com.yvgroup.viewra.core.model.ProviderId
@@ -93,5 +94,12 @@ class TasteTest {
         assertFalse("seeking back", LibraryRepository.isNewPlay(h, now + 5_000, 10_000))
         assertTrue("later", LibraryRepository.isNewPlay(h, now + 3_600_000, 305_000))
         assertTrue("again from the start", LibraryRepository.isNewPlay(h.copy(positionMs = 599_000), now + 5_000, 1_500))
+    }
+
+    @Test fun `autoplay moves on to something not played yet`() {
+        val a = item(1, "x"); val b = item(2, "x"); val live = item(3, "x").copy(live = true)
+        assertEquals(b, Autoplay.pick(listOf(live, a, b), "none", setOf(a.key)))
+        assertEquals(a, Autoplay.pick(listOf(live, a, b), "none", setOf(a.key, b.key)))
+        assertEquals(null, Autoplay.pick(listOf(live, a), a.key, emptySet()))
     }
 }

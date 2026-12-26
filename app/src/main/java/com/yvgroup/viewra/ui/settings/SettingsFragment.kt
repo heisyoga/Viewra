@@ -106,7 +106,7 @@ class SettingsFragment : ScreenFragment(R.layout.fragment_list) {
         toggle(R.string.background_play, R.drawable.ic_headphones, s.background, R.string.background_play_detail) { on -> update { it.copy(background = on) } }
         toggle(R.string.pip, R.drawable.ic_pip, s.pip) { on -> update { it.copy(pip = on) } }
         toggle(R.string.resume_playback, R.drawable.ic_history, s.resume) { on -> update { it.copy(resume = on) } }
-        toggle(R.string.autoplay_next, R.drawable.ic_next, s.autoplayNext) { on -> update { it.copy(autoplayNext = on) } }
+        toggle(R.string.autoplay_next, R.drawable.ic_next, s.autoplayNext, R.string.autoplay_next_detail) { on -> update { it.copy(autoplayNext = on) } }
         toggle(R.string.feed_preview, R.drawable.ic_play, s.feedPreview, R.string.feed_preview_detail) { on -> update { it.copy(feedPreview = on) } }
         toggle(R.string.gestures, R.drawable.ic_filter, s.gestures, R.string.gestures_detail) { on -> update { it.copy(gestures = on) } }
         toggle(R.string.skip_silence, R.drawable.ic_pitch, s.skipSilence) { on -> update { it.copy(skipSilence = on) } }

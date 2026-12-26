@@ -24,7 +24,7 @@ class PolicyTest {
         val s = UserSettings()
         assertEquals(720, QualityPolicy.maxHeight(s, metered = false, shorts = false))
         assertEquals(30, s.maxFps)
-        assertFalse(s.autoplayNext || s.feedPreview || s.updates)
+        assertFalse(s.feedPreview || s.updates)
         assertEquals(com.yvgroup.viewra.core.data.Diagnostics.OFF, s.diagnostics)
     }
 

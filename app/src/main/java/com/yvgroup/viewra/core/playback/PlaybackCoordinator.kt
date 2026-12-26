@@ -69,6 +69,9 @@ data class PlayerState(
     /** Elapsed-realtime deadline, [SLEEP_AT_END], or 0 for off. */
     val sleepAt: Long = 0,
     val videoAspect: Float = 16f / 9f,
+    /** What starts by itself in [nextIn] seconds; null when nothing is counting down. */
+    val nextUp: ContentItem? = null,
+    val nextIn: Int = 0,
 ) {
     companion object { const val SLEEP_AT_END = -1L }
 }
@@ -112,6 +115,11 @@ class PlaybackCoordinator(
     private var starting: Job? = null
     private var ticker: Job? = null
     private var sleep: Job? = null
+    private var countdown: Job? = null
+    /** Turned down for this item, so its end stays the end. */
+    private var stopAfter: String? = null
+    /** Played since the player was opened, so autoplay does not go back and forth between two videos. */
+    private val played = LinkedHashSet<String>()
     private var metered = false
     private val connectivity = context.getSystemService<ConnectivityManager>()!!
 
@@ -136,6 +144,9 @@ class PlaybackCoordinator(
 
     fun play(item: ContentItem, queue: List<ContentItem> = listOf(item), shorts: Boolean = false, fromStart: Boolean = false) {
         failed = null
+        countdown?.cancel()
+        stopAfter = null
+        played += item.key
         starting?.cancel()
         extending?.cancel()
         controller?.run { saveProgress(); stop(); clearMediaItems() }
@@ -297,6 +308,9 @@ class PlaybackCoordinator(
 
     /** Ends the session and frees the decoder, the service and its notification. */
     fun close() {
+        countdown?.cancel()
+        stopAfter = null
+        played.clear()
         starting?.cancel()
         extending?.cancel()
         behind.clear()
@@ -532,6 +546,7 @@ class PlaybackCoordinator(
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                mediaItem?.mediaId?.let { played += it }
                 _state.update { it.copy(error = null) }
                 selectQuality(null)
                 extend()
@@ -540,16 +555,19 @@ class PlaybackCoordinator(
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) cancelSleep()
+            // Paused by the user, the sleep timer, or another app taking the sound.
+            if (!playWhenReady) stopCountdown()
         }
 
         override fun onTracksChanged(tracks: Tracks) = excludeHdr(tracks)
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState != Player.STATE_ENDED) return
+            if (playbackState != Player.STATE_ENDED) return stopCountdown() // replayed or moved back
             val s = _state.value
             if (s.sleepAt == PlayerState.SLEEP_AT_END) return cancelSleep()
             if (ahead.isNotEmpty() && s.repeat != Player.REPEAT_MODE_ONE) return next()
-            if (settings.state.value.autoplayNext && !s.shorts) scope.launch { s.item?.let { autoplayAfter(it) } }
+            val item = s.item ?: return
+            if (settings.state.value.autoplayNext && !s.shorts && stopAfter != item.key && controller?.playWhenReady == true) countDown(item)
         }
 
         override fun onPlayerError(error: PlaybackException) = fail(when (error.errorCode) {
@@ -568,10 +586,32 @@ class PlaybackCoordinator(
         })
     }
 
-    private suspend fun autoplayAfter(item: ContentItem) {
+    /** The suggestion that plays by itself: the first one not played yet, or simply the first. */
+    fun upNext(suggestions: List<ContentItem>): ContentItem? = Autoplay.pick(suggestions, _state.value.item?.key, played)
+
+    private fun countDown(item: ContentItem) {
         if (item.provider == ProviderId.LOCAL) return
-        val next = content.related(item, details.get(item.key)).firstOrNull { !it.live } ?: return
-        if (_state.value.item?.key == item.key && !_state.value.playing) play(next)
+        countdown?.cancel()
+        countdown = scope.launch {
+            val next = upNext(content.related(item, details.get(item.key))) ?: return@launch
+            for (left in Autoplay.SECONDS downTo 1) {
+                _state.update { it.copy(nextUp = next, nextIn = left) }
+                delay(1_000)
+            }
+            play(next)
+        }
+    }
+
+    private fun stopCountdown() {
+        countdown?.cancel()
+        countdown = null
+        if (_state.value.nextUp != null) _state.update { it.copy(nextUp = null, nextIn = 0) }
+    }
+
+    /** The user does not want anything to follow the current item by itself. */
+    fun cancelNext() {
+        stopAfter = _state.value.item?.key
+        stopCountdown()
     }
 
     private fun saveProgress() {

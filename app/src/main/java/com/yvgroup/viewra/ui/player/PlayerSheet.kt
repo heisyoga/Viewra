@@ -280,7 +280,7 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
     private fun endItems(s: PlayerState): List<ContentItem> {
         val queue = s.queue.mapTo(HashSet()) { it.key }
         val rest = related.currentList.filter { it.key !in queue && !it.live }
-        return (listOfNotNull(queued(s)) + rest).take(if (fullscreen && b.root.width > b.root.height) 4 else 2)
+        return (listOfNotNull(queued(s) ?: s.nextUp ?: playback.upNext(rest)) + rest).distinctBy { it.key }.take(if (fullscreen && b.root.width > b.root.height) 4 else 2)
     }
 
     /** Shown over the last seconds and after the end, whenever the controls are not in the way. */
@@ -296,8 +296,14 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         b.endBox.isVisible = items.isNotEmpty()
         if (items.isEmpty()) return
         b.endReplay.isVisible = s.ended
-        val automatic = !s.ended && s.sleepAt != PlayerState.SLEEP_AT_END && s.repeat != Player.REPEAT_MODE_ONE && (queued(s) != null || settings.autoplayNext)
-        b.endTitle.text = if (automatic) str(R.string.next_in, (left / 1000f / s.speed).toInt() + 1) else str(R.string.watch_next)
+        b.endCancel.isVisible = s.nextUp != null
+        // A queue goes on at once; a suggestion waits until the video is over and counts down there.
+        val automatic = !s.ended && s.sleepAt != PlayerState.SLEEP_AT_END && queued(s) != null
+        b.endTitle.text = when {
+            s.nextUp != null -> str(R.string.next_in, s.nextIn)
+            automatic -> str(R.string.next_in, (left / 1000f / s.speed).toInt() + 1)
+            else -> str(R.string.watch_next)
+        }
         val keys = items.map { it.key }
         if (keys == endCards && b.endCards.childCount == items.size) return
         endCards = keys
@@ -383,7 +389,9 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
             if (playback.state.value.error == PlayError.LOCAL_GONE) activity.pickFile(arrayOf("video/*", "audio/*")) else playback.retry()
         }
         endReplay.setOnClickListener { playback.toggle() }
+        endCancel.setOnClickListener { playback.cancelNext() }
         endClose.setOnClickListener {
+            playback.cancelNext()
             endClosed = playback.state.value.item?.key
             if (playback.state.value.ended) showControls() else renderEnd()
         }
@@ -413,6 +421,8 @@ class PlayerSheet(private val activity: MainActivity, private val b: ViewPlayerB
         val detector = GestureDetector(activity, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean { scroll = 0; return true }
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                // Touching the player means staying with this video.
+                if (!locked && playback.state.value.nextUp != null) playback.cancelNext()
                 if (locked || !b.controls.isVisible) showControls() else { b.controls.isVisible = false; b.thinProgress.isVisible = true; renderEnd() }
                 return true
             }

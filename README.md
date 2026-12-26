@@ -19,7 +19,7 @@
 
 Putar video dan musik dari YouTube, serta file di ponsel Anda, dalam satu aplikasi native yang ringan.
 
-**Ketersediaan** Android 10+ · Versi 0.3.0-alpha · Bahasa Indonesia, Inggris
+**Ketersediaan** Android 10+ · Versi 0.4.0-alpha · Bahasa Indonesia, Inggris
 
 ![Tiga layar Viewra: channel, beranda, dan pemutar](docs/images/hero.jpg)
 
@@ -83,7 +83,7 @@ cd Viewra && ./gradlew :app:installDebug
 | Kualitas | Profil Hemat, Seimbang, dan Kualitas, dengan batas terpisah untuk data seluler |
 | Shorts | Video tegak pendek dalam satu geseran |
 | Lanjutkan menonton | Kembali ke posisi terakhir |
-| Tonton berikutnya | Saran video muncul menjelang akhir dan setelah video selesai |
+| Tonton berikutnya | Saran video muncul menjelang akhir, lalu video berikutnya mulai dalam 5 detik; bisa dibatalkan atau dimatikan |
 | Rekomendasi | Disusun di perangkat dari riwayat tontonan dan pencarian; bisa dimatikan |
 
 ### Menyimpan

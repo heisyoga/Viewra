@@ -288,4 +288,5 @@
     <string name="update_untrusted">Pembaruan tidak ditandatangani oleh pembuat salinan Viewra ini, jadi tidak dipasang.</string>
     <string name="update_install_failed">Android tidak dapat memasang pembaruan. Periksa ruang kosong, lalu coba lagi.</string>
     <string name="opening_video">Membuka video…</string>
+    <string name="autoplay_next_detail">Setelah video selesai, video berikutnya mulai dalam 5 detik. Bisa dibatalkan.</string>
 </resources>

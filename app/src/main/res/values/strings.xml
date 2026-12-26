@@ -293,4 +293,5 @@
     <string name="update_untrusted">The update isn’t signed by the maker of this copy of Viewra, so it was not installed.</string>
     <string name="update_install_failed">Android could not install the update. Check your free space and try again.</string>
     <string name="opening_video">Opening video…</string>
+    <string name="autoplay_next_detail">After a video ends, the next one starts in 5 seconds. You can cancel it.</string>
 </resources>
