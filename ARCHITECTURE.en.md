@@ -16,7 +16,7 @@ Understand how the screens, the content sources, and a single player work togeth
 
 ## Overview
 
-Viewra is one Gradle module with three layers. Screens talk only to the core layer, and YouTube sits behind one interface.
+Viewra is one Gradle module with three layers. Screens talk only to the core layer, and the content source sits behind one interface.
 
 ```mermaid
 flowchart TB
@@ -42,7 +42,7 @@ flowchart TB
     Home --> Content
     Home --> Library
     Player --> Coord
-    Player -- "if YouTube refuses" --> Official
+    Player -- "if the source refuses" --> Official
     Content --> YT
     Content --> Library
     Coord --> Content
@@ -55,7 +55,7 @@ flowchart TB
 
 | Package | Responsibility |
 | --- | --- |
-| `core/provider` | The `ContentProvider` interface and its YouTube implementation |
+| `core/provider` | The `ContentProvider` interface and the content source’s implementation |
 | `core/playback` | One player session, quality rules, and earlier downloaded files |
 | `core/data` | Room, DataStore, and the local crash log |
 | `core/update` | Checks for, downloads, and installs new versions |
@@ -93,7 +93,7 @@ sequenceDiagram
 | Value | Result |
 | --- | --- |
 | `Native` | Played by ExoPlayer over HLS or MP4 |
-| `OfficialLink` | Offers YouTube’s official player, when playback in Viewra is refused |
+| `OfficialLink` | Offers the source’s official player, when playback in Viewra is refused |
 | `Unavailable` | Shows the reason: private, processing, or removed |
 
 ### Choosing quality
@@ -110,13 +110,13 @@ sequenceDiagram
 
 Every list uses `Pager`. A new request cancels the old one, so stale results never replace newer ones. An error keeps what is already loaded.
 
-Home and Search combine several YouTube searches and lists. The queue fetches a video’s details only when it is about to play, which keeps requests to YouTube few.
+Home and Search combine several searches and lists from the content source. The queue fetches a video’s details only when it is about to play, which keeps requests to the source few.
 
 ### Building recommendations
 
 `Taste` reads watch history, play counts, searches, likes, and followed channels. The weight of each event halves every 21 days.
 
-1. The channels and words with the most weight become requests to YouTube.
+1. The channels and words with the most weight become requests to the content source.
 2. The results are ranked on the device. One channel can’t pile up, and one place in five goes to an unfamiliar channel.
 3. The Channels tab uses the same weights.
 
@@ -178,7 +178,7 @@ The signing key exists only in GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWRA
 | Decision | Reason |
 | --- | --- |
 | YouTube through NewPipeExtractor | Needs no sign-in or API key. It isn’t an official YouTube route and can break when YouTube changes |
-| Bot checks aren’t bypassed | When YouTube refuses, Viewra offers the official player |
+| Bot checks aren’t bypassed | When the source refuses, Viewra offers the official player |
 | Updates through GitHub Releases | Viewra isn’t on the Play Store |
 | Likes and follows stay local | No account sign-in needed |
 | XML views, not Compose | Aimed at entry-level phones |

@@ -16,7 +16,7 @@ Pahami bagaimana layar, sumber konten, dan satu pemutar bekerja bersama.
 
 ## Ikhtisar
 
-Viewra adalah satu modul Gradle dengan tiga lapisan. Layar hanya berbicara dengan lapisan inti, dan YouTube berada di balik satu antarmuka.
+Viewra adalah satu modul Gradle dengan tiga lapisan. Layar hanya berbicara dengan lapisan inti, dan sumber konten berada di balik satu antarmuka.
 
 ```mermaid
 flowchart TB
@@ -42,7 +42,7 @@ flowchart TB
     Home --> Content
     Home --> Library
     Player --> Coord
-    Player -- "jika YouTube menolak" --> Official
+    Player -- "jika sumber menolak" --> Official
     Content --> YT
     Content --> Library
     Coord --> Content
@@ -55,7 +55,7 @@ flowchart TB
 
 | Paket | Tanggung jawab |
 | --- | --- |
-| `core/provider` | Antarmuka `ContentProvider` dan penerapannya untuk YouTube |
+| `core/provider` | Antarmuka `ContentProvider` dan penerapan sumber konten |
 | `core/playback` | Satu sesi pemutar, aturan kualitas, dan berkas unduhan lama |
 | `core/data` | Room, DataStore, dan log crash lokal |
 | `core/update` | Memeriksa, mengunduh, dan memasang versi baru |
@@ -93,7 +93,7 @@ sequenceDiagram
 | Nilai | Hasil |
 | --- | --- |
 | `Native` | Diputar oleh ExoPlayer melalui HLS atau MP4 |
-| `OfficialLink` | Menawarkan pemutar resmi YouTube, saat pemutaran di Viewra ditolak |
+| `OfficialLink` | Menawarkan pemutar resmi sumber, saat pemutaran di Viewra ditolak |
 | `Unavailable` | Menampilkan alasan: privat, sedang diproses, atau dihapus |
 
 ### Memilih kualitas
@@ -110,13 +110,13 @@ sequenceDiagram
 
 Semua daftar memakai `Pager`. Permintaan baru membatalkan yang lama, sehingga hasil lama tidak menimpa hasil baru. Galat mempertahankan isi yang sudah dimuat.
 
-Beranda dan Cari menggabungkan beberapa pencarian dan daftar YouTube. Antrean mengambil detail video hanya saat akan diputar, agar permintaan ke YouTube tetap sedikit.
+Beranda dan Cari menggabungkan beberapa pencarian dan daftar dari sumber konten. Antrean mengambil detail video hanya saat akan diputar, agar permintaan ke sumber tetap sedikit.
 
 ### Menyusun rekomendasi
 
 `Taste` membaca riwayat tontonan, jumlah pemutaran, pencarian, suka, dan channel yang diikuti. Bobot setiap kejadian berkurang separuh tiap 21 hari.
 
-1. Channel dan kata dengan bobot tertinggi menjadi permintaan ke YouTube.
+1. Channel dan kata dengan bobot tertinggi menjadi permintaan ke sumber konten.
 2. Hasilnya diurutkan di perangkat. Channel yang sama tidak menumpuk, dan satu dari lima tempat diberikan kepada channel yang belum dikenal.
 3. Tab Channel memakai bobot yang sama.
 
@@ -178,7 +178,7 @@ Kunci tanda tangan hanya ada di GitHub Secrets (`VIEWRA_KEYSTORE_BASE64`, `VIEWR
 | Keputusan | Alasan |
 | --- | --- |
 | YouTube lewat NewPipeExtractor | Tidak perlu login atau kunci API. Ini bukan jalur resmi YouTube dan bisa rusak saat YouTube berubah |
-| Pemeriksaan bot tidak diakali | Saat YouTube menolak, Viewra menawarkan pemutar resmi |
+| Pemeriksaan bot tidak diakali | Saat sumber menolak, Viewra menawarkan pemutar resmi |
 | Pembaruan lewat GitHub Releases | Viewra tidak ada di Play Store |
 | Suka dan ikuti disimpan lokal | Tidak perlu login akun |
 | XML View, bukan Compose | Ditujukan untuk ponsel kelas bawah |

@@ -17,7 +17,7 @@
 
 # Viewra
 
-Play video and music from YouTube, plus files on your phone, in one light native app.
+A light video and music player for Android, for online content and files on your phone.
 
 **Availability** Android 10+ · Version 0.4.0-alpha · Indonesian, English
 
@@ -25,10 +25,10 @@ Play video and music from YouTube, plus files on your phone, in one light native
 
 ## Overview
 
-Viewra shows YouTube videos with no sign-in or API key and plays them in a native player. Home and channel suggestions follow what you often watch and search for. Likes, follows, history, and playlists stay on your device. Viewra adds no ads, advertising IDs, or analytics.
+Viewra shows videos with no sign-in or API key and plays them in a native player. Home and channel suggestions follow what you often watch and search for. Likes, follows, history, and playlists stay on your device. Viewra adds no ads, advertising IDs, or analytics.
 
 > [!IMPORTANT]
-> This is an alpha. YouTube playback has been tried on a physical phone; other testing has been done only on an Android 17 emulator. Check the [feature status](docs/STATUS-FR.md) (in Indonesian) before you rely on it.
+> This is an alpha. Online video playback has been tried on a physical phone; other testing has been done only on an Android 17 emulator. Check the [feature status](docs/STATUS-FR.md) (in Indonesian) before you rely on it.
 
 ### Screens
 
@@ -62,6 +62,20 @@ To check that the download is intact, also download the `.sha256` file and run t
 ```bash
 shasum -a 256 -c Viewra-v*.apk.sha256
 ```
+
+To check that an APK was made by Viewra’s owner, inspect its certificate with `apksigner` from the Android SDK:
+
+```bash
+apksigner verify --print-certs Viewra-v*.apk
+```
+
+The certificate’s SHA-256 value must match this:
+
+```text
+f288ae4feec2721a85296bc113ffd1d472ebe42c11ba88536a598901ef1a4ef2
+```
+
+If it differs, don’t install that APK.
 
 ### Build from source
 
@@ -99,14 +113,14 @@ cd Viewra && ./gradlew :app:installDebug
 
 | Source | How it works |
 | --- | --- |
-| YouTube | Automatic, with nothing to set up. Data comes through [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), not the official API. If YouTube refuses, Viewra offers YouTube’s official player. |
+| YouTube | Automatic, with nothing to set up. Data comes through [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), not the official API. If YouTube refuses, Viewra offers its official player. |
 | Local files | Opened with the system file picker. |
 
 ### Privacy and security
 
 - Every connection uses HTTPS.
 - Video requests go straight to YouTube, so YouTube still sees your IP address.
-- Recommendations are worked out on your device. To fill them, Viewra looks up channels and words you often use on YouTube. Turn off personal recommendations in Settings to stop this.
+- Recommendations are worked out on your device. To fill them, Viewra looks up channels and words you often use on that source. Turn off personal recommendations in Settings to stop this.
 - Viewra contacts GitHub to check for new versions. An update is installed only if its checksum and signature match.
 - Viewra doesn’t ask for access to all your storage, location, contacts, or screen overlays.
 - Crash logs are off by default. If you turn them on, they stay on the device.
@@ -115,7 +129,7 @@ cd Viewra && ./gradlew :app:installDebug
 
 - There is no account sign-in yet. To write a comment, Viewra opens the video’s official page.
 - Live chat isn’t available in Viewra yet.
-- YouTube videos can’t be downloaded.
+- Online videos can’t be downloaded.
 - YouTube sometimes refuses requests or changes its service. Playback can fail until Viewra is updated.
 - Performance on physical phones hasn’t been measured.
 
@@ -123,7 +137,7 @@ cd Viewra && ./gradlew :app:installDebug
 
 <img alt="Kotlin, Android Studio, Gradle, SQLite, GitHub Actions" src="https://skillicons.dev/icons?i=kotlin,androidstudio,gradle,sqlite,githubactions">
 
-<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="NewPipeExtractor 0.27.2" src="https://img.shields.io/badge/NewPipeExtractor-0.27.2-CD201F?style=flat-square"> <img alt="YouTube IFrame" src="https://img.shields.io/badge/YouTube-IFrame-FF0000?style=flat-square&logo=youtube&logoColor=white">
+<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="NewPipeExtractor 0.27.2" src="https://img.shields.io/badge/NewPipeExtractor-0.27.2-CD201F?style=flat-square">
 
 ## See Also
 
@@ -137,6 +151,6 @@ cd Viewra && ./gradlew :app:installDebug
 
 Viewra is licensed under [GPL-3.0](LICENSE), the same license as NewPipeExtractor, which it uses. Third-party library licenses are in **Settings > Open-source licences**.
 
-The videos, thumbnails, and channel logos shown come from YouTube and belong to their creators, including [Blender](https://www.blender.org). Viewra is not affiliated with them, NewPipe, YouTube, or Google.
+The videos, thumbnails, and channel logos shown belong to their creators, including [Blender](https://www.blender.org). Viewra is not affiliated with them, NewPipe, YouTube, or Google.
 
 <img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=90&section=footer">

@@ -17,7 +17,7 @@
 
 # Viewra
 
-Putar video dan musik dari YouTube, serta file di ponsel Anda, dalam satu aplikasi native yang ringan.
+Pemutar video dan musik yang ringan untuk Android, untuk konten online dan file di ponsel Anda.
 
 **Ketersediaan** Android 10+ · Versi 0.4.0-alpha · Bahasa Indonesia, Inggris
 
@@ -25,10 +25,10 @@ Putar video dan musik dari YouTube, serta file di ponsel Anda, dalam satu aplika
 
 ## Ikhtisar
 
-Viewra menampilkan video YouTube tanpa login atau kunci API, lalu memutarnya dengan pemutar native. Beranda dan saran channel mengikuti yang sering Anda tonton dan cari. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Viewra tidak menambahkan iklan, ID iklan, atau analitik.
+Viewra menampilkan video tanpa login atau kunci API, lalu memutarnya dengan pemutar native. Beranda dan saran channel mengikuti yang sering Anda tonton dan cari. Suka, ikuti, riwayat, dan playlist disimpan di perangkat Anda. Viewra tidak menambahkan iklan, ID iklan, atau analitik.
 
 > [!IMPORTANT]
-> Ini versi alfa. Pemutaran YouTube sudah dicoba di ponsel nyata; pengujian lainnya baru dilakukan di emulator Android 17. Lihat [status fitur](docs/STATUS-FR.md) sebelum mengandalkannya.
+> Ini versi alfa. Pemutaran video online sudah dicoba di ponsel nyata; pengujian lainnya baru dilakukan di emulator Android 17. Lihat [status fitur](docs/STATUS-FR.md) sebelum mengandalkannya.
 
 ### Tampilan
 
@@ -60,6 +60,20 @@ Untuk memastikan unduhan utuh, unduh juga file `.sha256`, lalu jalankan di folde
 ```bash
 shasum -a 256 -c Viewra-v*.apk.sha256
 ```
+
+Untuk memastikan APK dibuat oleh pemilik Viewra, periksa sertifikatnya dengan `apksigner` dari Android SDK:
+
+```bash
+apksigner verify --print-certs Viewra-v*.apk
+```
+
+Nilai SHA-256 sertifikat harus sama dengan ini:
+
+```text
+f288ae4feec2721a85296bc113ffd1d472ebe42c11ba88536a598901ef1a4ef2
+```
+
+Jika berbeda, jangan pasang APK itu.
 
 ### Bangun dari kode sumber
 
@@ -97,14 +111,14 @@ cd Viewra && ./gradlew :app:installDebug
 
 | Sumber | Cara kerja |
 | --- | --- |
-| YouTube | Otomatis, tanpa pengaturan. Data diambil lewat [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), bukan API resmi. Jika YouTube menolak, Viewra menawarkan pemutar resmi YouTube. |
+| YouTube | Otomatis, tanpa pengaturan. Data diambil lewat [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), bukan API resmi. Jika YouTube menolak, Viewra menawarkan pemutar resminya. |
 | File lokal | Dibuka lewat pemilih file sistem. |
 
 ### Privasi dan keamanan
 
 - Semua koneksi memakai HTTPS.
 - Permintaan video dikirim langsung ke YouTube, jadi YouTube tetap melihat alamat IP Anda.
-- Rekomendasi dihitung di perangkat. Untuk mengisinya, Viewra mencari channel dan kata yang sering Anda pakai di YouTube. Matikan **Rekomendasi personal** untuk menghentikannya.
+- Rekomendasi dihitung di perangkat. Untuk mengisinya, Viewra mencari channel dan kata yang sering Anda pakai di sumber itu. Matikan **Rekomendasi personal** untuk menghentikannya.
 - Viewra menghubungi GitHub untuk memeriksa versi baru. File pembaruan hanya dipasang jika checksum dan tanda tangannya cocok.
 - Viewra tidak meminta akses ke seluruh penyimpanan, lokasi, kontak, atau overlay layar.
 - Log crash mati secara bawaan. Jika dinyalakan, log tetap di perangkat.
@@ -113,7 +127,7 @@ cd Viewra && ./gradlew :app:installDebug
 
 - Belum ada login akun. Untuk menulis komentar, Viewra membuka halaman resmi video.
 - Live chat belum tersedia di Viewra.
-- Video YouTube tidak bisa diunduh.
+- Video online tidak bisa diunduh.
 - YouTube kadang menolak permintaan atau mengubah layanannya. Pemutaran bisa gagal sampai Viewra diperbarui.
 - Angka performa di ponsel nyata belum diukur.
 
@@ -121,7 +135,7 @@ cd Viewra && ./gradlew :app:installDebug
 
 <img alt="Kotlin, Android Studio, Gradle, SQLite, GitHub Actions" src="https://skillicons.dev/icons?i=kotlin,androidstudio,gradle,sqlite,githubactions">
 
-<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="NewPipeExtractor 0.27.2" src="https://img.shields.io/badge/NewPipeExtractor-0.27.2-CD201F?style=flat-square"> <img alt="YouTube IFrame" src="https://img.shields.io/badge/YouTube-IFrame-FF0000?style=flat-square&logo=youtube&logoColor=white">
+<img alt="Media3 1.11.2" src="https://img.shields.io/badge/Media3-1.11.2-4285F4?style=flat-square&logo=android&logoColor=white"> <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-4285F4?style=flat-square&logo=sqlite&logoColor=white"> <img alt="OkHttp 5.5.1" src="https://img.shields.io/badge/OkHttp-5.5.1-3E4348?style=flat-square&logo=square&logoColor=white"> <img alt="Material 1.14.0" src="https://img.shields.io/badge/Material-1.14.0-757575?style=flat-square&logo=materialdesign&logoColor=white"> <img alt="NewPipeExtractor 0.27.2" src="https://img.shields.io/badge/NewPipeExtractor-0.27.2-CD201F?style=flat-square">
 
 ## Lihat Juga
 
@@ -135,6 +149,6 @@ cd Viewra && ./gradlew :app:installDebug
 
 Viewra berlisensi [GPL-3.0](LICENSE), sama seperti NewPipeExtractor yang dipakainya. Lisensi pustaka pihak ketiga tersedia di **Pengaturan > Lisensi open source**.
 
-Video, thumbnail, dan logo channel pada gambar tampil dari YouTube dan tetap milik pembuatnya, termasuk [Blender](https://www.blender.org). Viewra tidak berafiliasi dengan mereka, NewPipe, YouTube, atau Google.
+Video, thumbnail, dan logo channel pada gambar tetap milik pembuatnya, termasuk [Blender](https://www.blender.org). Viewra tidak berafiliasi dengan mereka, NewPipe, YouTube, atau Google.
 
 <img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:7F1D1D,100:DC2626&height=90&section=footer">
